@@ -1,0 +1,40 @@
+@page
+@model PhoneCallsRazorApp.Pages.Cities.IndexModel
+@{
+    ViewData["Title"] = "Міста й тарифи";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 m-0">Міста й тарифи</h1>
+    <a asp-page="Create" class="btn btn-success">+ Нове місто</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Місто</th>
+                <th>Телефонний код</th>
+                <th class="text-end">Тариф, грн/хв</th>
+                <th class="text-end">Розмов</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in Model.Cities)
+            {
+                <tr>
+                    <td>@c.CityName</td>
+                    <td>@c.PhoneCode</td>
+                    <td class="text-end">@c.TariffPerMinute.ToString("N2")</td>
+                    <td class="text-end">@c.Calls.Count</td>
+                    <td class="text-end text-nowrap">
+                        <a asp-page="Details" asp-route-id="@c.CityId" class="btn btn-sm btn-outline-secondary">Детальніше</a>
+                        <a asp-page="Edit" asp-route-id="@c.CityId" class="btn btn-sm btn-outline-primary">Редагувати</a>
+                        <a asp-page="Delete" asp-route-id="@c.CityId" class="btn btn-sm btn-outline-danger">Видалити</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

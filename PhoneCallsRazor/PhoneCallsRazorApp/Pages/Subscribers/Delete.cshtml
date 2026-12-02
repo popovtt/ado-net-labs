@@ -1,0 +1,39 @@
+@page "{id:int}"
+@model PhoneCallsRazorApp.Pages.Subscribers.DeleteModel
+@{
+    var s = Model.Subscriber;
+    ViewData["Title"] = "Видалення абонента";
+}
+
+<h1 class="h3 mb-3">Видалення абонента</h1>
+
+<div class="card card-body mb-3">
+    <dl class="row mb-0">
+        <dt class="col-sm-3">ПІБ</dt>
+        <dd class="col-sm-9">@s.FullName</dd>
+        <dt class="col-sm-3">Телефонний номер</dt>
+        <dd class="col-sm-9">@s.PhoneNumber</dd>
+        <dt class="col-sm-3">Домашня адреса</dt>
+        <dd class="col-sm-9">@s.Address</dd>
+        <dt class="col-sm-3">Розмов</dt>
+        <dd class="col-sm-9">@s.Calls.Count</dd>
+    </dl>
+</div>
+
+@if (s.Calls.Count > 0)
+{
+    <div class="alert alert-warning">
+        У абонента є розмови (@s.Calls.Count), тому видалити його не можна.
+        Спочатку видаліть його розмови на сторінці
+        <a asp-page="/Calls/Index" asp-route-subscriberId="@s.SubscriberId">«Розмови»</a>.
+    </div>
+    <a asp-page="Index" class="btn btn-outline-secondary">До списку</a>
+}
+else
+{
+    <p class="fw-semibold">Ви дійсно бажаєте видалити цього абонента?</p>
+    <form method="post">
+        <button type="submit" class="btn btn-danger">Так, видалити</button>
+        <a asp-page="Index" class="btn btn-outline-secondary">Скасувати</a>
+    </form>
+}

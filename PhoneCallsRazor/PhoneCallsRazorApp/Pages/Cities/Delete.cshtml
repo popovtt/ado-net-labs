@@ -1,0 +1,39 @@
+@page "{id:int}"
+@model PhoneCallsRazorApp.Pages.Cities.DeleteModel
+@{
+    var city = Model.City;
+    ViewData["Title"] = "Видалення міста";
+}
+
+<h1 class="h3 mb-3">Видалення міста</h1>
+
+<div class="card card-body mb-3">
+    <dl class="row mb-0">
+        <dt class="col-sm-3">Місто</dt>
+        <dd class="col-sm-9">@city.CityName</dd>
+        <dt class="col-sm-3">Телефонний код</dt>
+        <dd class="col-sm-9">@city.PhoneCode</dd>
+        <dt class="col-sm-3">Тариф</dt>
+        <dd class="col-sm-9">@city.TariffPerMinute.ToString("N2") грн/хв</dd>
+        <dt class="col-sm-3">Розмов</dt>
+        <dd class="col-sm-9">@city.Calls.Count</dd>
+    </dl>
+</div>
+
+@if (city.Calls.Count > 0)
+{
+    <div class="alert alert-warning">
+        З цим містом є розмови (@city.Calls.Count), тому видалити його не можна.
+        Спочатку видаліть ці розмови на сторінці
+        <a asp-page="/Calls/Index" asp-route-cityId="@city.CityId">«Розмови»</a>.
+    </div>
+    <a asp-page="Index" class="btn btn-outline-secondary">До списку</a>
+}
+else
+{
+    <p class="fw-semibold">Ви дійсно бажаєте видалити це місто?</p>
+    <form method="post">
+        <button type="submit" class="btn btn-danger">Так, видалити</button>
+        <a asp-page="Index" class="btn btn-outline-secondary">Скасувати</a>
+    </form>
+}

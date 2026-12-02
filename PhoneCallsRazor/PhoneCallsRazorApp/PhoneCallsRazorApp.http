@@ -1,0 +1,72 @@
+### Запити для перевірки Web API (VS Code REST Client / Visual Studio / Rider)
+@host = http://localhost:5055
+
+### Список абонентів
+GET {{host}}/api/subscribers
+
+### Пошук абонентів
+GET {{host}}/api/subscribers?search=Шев
+
+### Один абонент
+GET {{host}}/api/subscribers/1
+
+### Новий абонент
+POST {{host}}/api/subscribers
+Content-Type: application/json
+
+{
+  "lastName": "Іваненко",
+  "firstName": "Петро",
+  "middleName": "Олегович",
+  "phoneNumber": "41-00-01",
+  "street": "вул. Тестова",
+  "house": "1",
+  "apartment": "10"
+}
+
+### Видалити абонента з розмовами → 409 Conflict
+DELETE {{host}}/api/subscribers/1
+
+### Список міст
+GET {{host}}/api/cities
+
+### Змінити тариф міста
+PUT {{host}}/api/cities/1
+Content-Type: application/json
+
+{
+  "cityName": "Київ",
+  "phoneCode": "044",
+  "tariffPerMinute": 1.25
+}
+
+### Усі розмови
+GET {{host}}/api/calls
+
+### Розмови абонента 1 з містом 2
+GET {{host}}/api/calls?subscriberId=1&cityId=2
+
+### Нова розмова
+POST {{host}}/api/calls
+Content-Type: application/json
+
+{
+  "subscriberId": 10,
+  "cityId": 3,
+  "callDate": "2026-11-30T14:20:00",
+  "durationMin": 10
+}
+
+### Помилки валідації → 400
+POST {{host}}/api/calls
+Content-Type: application/json
+
+{
+  "subscriberId": 999,
+  "cityId": 1,
+  "callDate": "2030-01-01T10:00:00",
+  "durationMin": 0
+}
+
+### Видалити розмову
+DELETE {{host}}/api/calls/16
