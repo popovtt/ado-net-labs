@@ -1,0 +1,57 @@
+@page "{id:int}"
+@model PhoneCallsRazorApp.Pages.Cities.DetailsModel
+@{
+    var city = Model.City;
+    ViewData["Title"] = city.CityName;
+    var calls = city.Calls.OrderBy(c => c.CallDate).ToList();
+}
+
+<h1 class="h3 mb-3">@city.CityName</h1>
+
+<div class="card card-body mb-4">
+    <dl class="row mb-0">
+        <dt class="col-sm-3">Телефонний код</dt>
+        <dd class="col-sm-9">@city.PhoneCode</dd>
+        <dt class="col-sm-3">Тариф</dt>
+        <dd class="col-sm-9">@city.TariffPerMinute.ToString("N2") грн/хв</dd>
+        <dt class="col-sm-3">Розмов / хвилин</dt>
+        <dd class="col-sm-9">@calls.Count / @calls.Sum(c => c.DurationMin)</dd>
+    </dl>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 m-0">Розмови з містом</h2>
+    <a asp-page="/Calls/Index" asp-route-cityId="@city.CityId" class="btn btn-sm btn-success">Керувати розмовами</a>
+</div>
+
+@if (calls.Count == 0)
+{
+    <p class="text-muted">Розмов немає.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-hover">
+            <thead class="table-light">
+                <tr><th>Дата</th><th>Абонент</th><th>Телефон</th><th class="text-end">Хв</th><th class="text-end">Вартість, грн</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var c in calls)
+                {
+                    <tr>
+                        <td>@c.CallDate.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@c.Subscriber.FullName</td>
+                        <td>@c.Subscriber.PhoneNumber</td>
+                        <td class="text-end">@c.DurationMin</td>
+                        <td class="text-end">@((c.DurationMin * city.TariffPerMinute).ToString("N2"))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<div class="mt-3">
+    <a asp-page="Edit" asp-route-id="@city.CityId" class="btn btn-outline-primary">Редагувати</a>
+    <a asp-page="Index" class="btn btn-outline-secondary">До списку</a>
+</div>

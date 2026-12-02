@@ -1,0 +1,20 @@
+@page
+@model PhoneCallsRazorApp.Pages.Subscribers.CreateModel
+@{
+    ViewData["Title"] = "Новий абонент";
+}
+
+<h1 class="h3 mb-3">Новий абонент</h1>
+
+<form method="post" class="card card-body">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <partial name="_SubscriberForm" for="Subscriber" />
+    <div class="mt-4">
+        <button type="submit" class="btn btn-success">Зберегти</button>
+        <a asp-page="Index" class="btn btn-outline-secondary">Скасувати</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

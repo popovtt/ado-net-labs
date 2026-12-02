@@ -1,0 +1,101 @@
+@page
+@model PhoneCallsRazorApp.Pages.Calls.IndexModel
+@{
+    ViewData["Title"] = "Розмови";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h1 class="h3 m-0">Телефонні розмови</h1>
+    <button type="button" id="btnAdd" class="btn btn-success">+ Нова розмова</button>
+</div>
+<p class="text-muted small mb-3">
+    Ця сторінка працює через Web API: дані завантажуються й змінюються запитами <code>fetch</code> до <code>/api/calls</code>.
+    Останній запит: <code id="lastRequest">—</code>
+</p>
+
+<div id="message"></div>
+
+<div class="row g-2 mb-3" id="filters"
+     data-subscriber-id="@Model.SubscriberId" data-city-id="@Model.CityId">
+    <div class="col-md-5">
+        <select id="filterSubscriber" class="form-select" aria-label="Абонент">
+            <option value="">— усі абоненти —</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select id="filterCity" class="form-select" aria-label="Місто">
+            <option value="">— усі міста —</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="button" id="btnReset" class="btn btn-outline-secondary">Скинути</button>
+    </div>
+</div>
+
+<p class="fw-semibold" id="totals">Завантаження…</p>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Дата</th>
+                <th>Абонент</th>
+                <th>Телефон</th>
+                <th>Місто (код)</th>
+                <th class="text-end">Хв</th>
+                <th class="text-end">Тариф</th>
+                <th class="text-end">Вартість, грн</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody id="callsBody"></tbody>
+    </table>
+</div>
+
+<!-- Модальне вікно для додавання / редагування розмови -->
+<div class="modal fade" id="callModal" tabindex="-1" aria-labelledby="callModalTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="callForm" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="callModalTitle">Нова розмова</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрити"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="callId" />
+                <div class="alert alert-danger d-none" id="formError"></div>
+                <div class="mb-3">
+                    <label for="subscriberId" class="form-label">Абонент</label>
+                    <select id="subscriberId" class="form-select" required>
+                        <option value="">— оберіть абонента —</option>
+                    </select>
+                    <div class="invalid-feedback" data-for="subscriberid"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="cityId" class="form-label">Місто</label>
+                    <select id="cityId" class="form-select" required>
+                        <option value="">— оберіть місто —</option>
+                    </select>
+                    <div class="invalid-feedback" data-for="cityid"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="callDate" class="form-label">Дата й час розмови</label>
+                    <input id="callDate" type="datetime-local" class="form-control" required />
+                    <div class="invalid-feedback" data-for="calldate"></div>
+                </div>
+                <div class="mb-1">
+                    <label for="durationMin" class="form-label">Тривалість, хв</label>
+                    <input id="durationMin" type="number" min="1" max="1440" class="form-control" required />
+                    <div class="invalid-feedback" data-for="durationmin"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Скасувати</button>
+                <button type="submit" class="btn btn-success" id="btnSave">Зберегти</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/calls.js" asp-append-version="true"></script>
+}

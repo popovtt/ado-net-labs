@@ -1,0 +1,40 @@
+@model Subscriber
+@* Підключається через <partial name="_SubscriberForm" for="Subscriber" />, тож імена полів мають префікс "Subscriber." *@
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <label asp-for="LastName" class="form-label"></label>
+        <input asp-for="LastName" class="form-control" />
+        <span asp-validation-for="LastName" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="FirstName" class="form-label"></label>
+        <input asp-for="FirstName" class="form-control" />
+        <span asp-validation-for="FirstName" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="MiddleName" class="form-label"></label>
+        <input asp-for="MiddleName" class="form-control" />
+        <span asp-validation-for="MiddleName" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="PhoneNumber" class="form-label"></label>
+        <input asp-for="PhoneNumber" class="form-control" placeholder="41-23-45" />
+        <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Street" class="form-label"></label>
+        <input asp-for="Street" class="form-control" placeholder="вул. Київська" />
+        <span asp-validation-for="Street" class="text-danger small"></span>
+    </div>
+    <div class="col-6 col-md-2">
+        <label asp-for="House" class="form-label"></label>
+        <input asp-for="House" class="form-control" />
+        <span asp-validation-for="House" class="text-danger small"></span>
+    </div>
+    <div class="col-6 col-md-2">
+        <label asp-for="Apartment" class="form-label"></label>
+        <input asp-for="Apartment" class="form-control" />
+        <span asp-validation-for="Apartment" class="text-danger small"></span>
+    </div>
+</div>

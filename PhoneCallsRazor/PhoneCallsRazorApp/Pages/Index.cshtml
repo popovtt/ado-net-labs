@@ -1,0 +1,61 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Головна";
+}
+
+<h1 class="h3 mb-4">Телефонні розмови</h1>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <a class="card text-decoration-none h-100" asp-page="/Subscribers/Index">
+            <div class="card-body"><div class="text-muted small">Абонентів</div><div class="fs-3 fw-semibold">@Model.SubscribersCount</div></div>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a class="card text-decoration-none h-100" asp-page="/Cities/Index">
+            <div class="card-body"><div class="text-muted small">Міст</div><div class="fs-3 fw-semibold">@Model.CitiesCount</div></div>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a class="card text-decoration-none h-100" asp-page="/Calls/Index">
+            <div class="card-body"><div class="text-muted small">Розмов</div><div class="fs-3 fw-semibold">@Model.CallsCount</div></div>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card h-100">
+            <div class="card-body"><div class="text-muted small">Загальна вартість</div><div class="fs-3 fw-semibold">@Model.TotalCost.ToString("N2") грн</div></div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h5">Підсумки по абонентах</h2>
+<p class="text-muted small">Зеленим виділено абонентів, які дзвонили щонайменше у два різні міста.</p>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Абонент</th>
+                <th>Телефон</th>
+                <th class="text-end">Розмов</th>
+                <th class="text-end">Різних міст</th>
+                <th class="text-end">Хвилин</th>
+                <th class="text-end">Сума, грн</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model.Report)
+            {
+                <tr class="@(r.Cities >= 2 ? "table-success" : "")">
+                    <td><a asp-page="/Subscribers/Details" asp-route-id="@r.SubscriberId">@r.Subscriber</a></td>
+                    <td>@r.Phone</td>
+                    <td class="text-end">@r.Calls</td>
+                    <td class="text-end">@r.Cities</td>
+                    <td class="text-end">@r.Minutes</td>
+                    <td class="text-end">@r.Total.ToString("N2")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

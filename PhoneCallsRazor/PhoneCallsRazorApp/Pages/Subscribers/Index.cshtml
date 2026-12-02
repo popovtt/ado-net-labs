@@ -1,0 +1,57 @@
+@page
+@model PhoneCallsRazorApp.Pages.Subscribers.IndexModel
+@{
+    ViewData["Title"] = "Абоненти";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 m-0">Абоненти</h1>
+    <a asp-page="Create" class="btn btn-success">+ Новий абонент</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-sm-6 col-md-4">
+        <input asp-for="Search" class="form-control" placeholder="Пошук за прізвищем, ім'ям або номером" />
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-outline-success">Знайти</button>
+        <a asp-page="Index" class="btn btn-outline-secondary">Скинути</a>
+    </div>
+</form>
+
+@if (Model.Subscribers.Count == 0)
+{
+    <p class="text-muted">Абонентів не знайдено.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>ПІБ</th>
+                    <th>Телефон</th>
+                    <th>Домашня адреса</th>
+                    <th class="text-end">Розмов</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model.Subscribers)
+                {
+                    <tr>
+                        <td>@s.FullName</td>
+                        <td>@s.PhoneNumber</td>
+                        <td>@s.Address</td>
+                        <td class="text-end">@s.Calls.Count</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-page="Details" asp-route-id="@s.SubscriberId" class="btn btn-sm btn-outline-secondary">Детальніше</a>
+                            <a asp-page="Edit" asp-route-id="@s.SubscriberId" class="btn btn-sm btn-outline-primary">Редагувати</a>
+                            <a asp-page="Delete" asp-route-id="@s.SubscriberId" class="btn btn-sm btn-outline-danger">Видалити</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
