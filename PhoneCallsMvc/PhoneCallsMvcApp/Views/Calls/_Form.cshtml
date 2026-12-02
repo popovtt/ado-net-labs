@@ -1,0 +1,29 @@
+@model Call
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="SubscriberId" class="form-label"></label>
+        <select asp-for="SubscriberId" asp-items="ViewBag.SubscriberList" class="form-select">
+            <option value="">— оберіть абонента —</option>
+        </select>
+        <span asp-validation-for="SubscriberId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="CityId" class="form-label"></label>
+        <select asp-for="CityId" asp-items="ViewBag.CityList" class="form-select">
+            <option value="">— оберіть місто —</option>
+        </select>
+        <span asp-validation-for="CityId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="CallDate" class="form-label"></label>
+        <input asp-for="CallDate" asp-format="{0:yyyy-MM-ddTHH:mm}" type="datetime-local" class="form-control" />
+        <span asp-validation-for="CallDate" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="DurationMin" class="form-label"></label>
+        <input asp-for="DurationMin" type="number" min="1" max="1440" class="form-control" />
+        <span asp-validation-for="DurationMin" class="text-danger small"></span>
+    </div>
+</div>

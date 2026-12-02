@@ -23,3 +23,17 @@ publish/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# ASP.NET Core MVC: клієнтські бібліотеки з шаблону.
+# У репозиторії лишаються тільки файли, які підключають представлення, і ліцензії.
+**/wwwroot/lib/**/*.*
+!**/wwwroot/lib/**/LICENSE*
+!**/wwwroot/lib/bootstrap/dist/css/bootstrap.min.css
+!**/wwwroot/lib/bootstrap/dist/js/bootstrap.bundle.min.js
+!**/wwwroot/lib/jquery/dist/jquery.min.js
+!**/wwwroot/lib/jquery-validation/dist/jquery.validate.min.js
+!**/wwwroot/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js
+
+# Локальні секрети та логи
+*.log
+appsettings.*.local.json

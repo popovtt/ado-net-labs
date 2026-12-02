@@ -1,0 +1,27 @@
+@model Call
+@{
+    ViewData["Title"] = "Видалення розмови";
+}
+
+<h1 class="h3 mb-3">Видалення розмови</h1>
+
+<div class="card card-body mb-3">
+    <dl class="row mb-0">
+        <dt class="col-sm-3">Абонент</dt>
+        <dd class="col-sm-9">@Model.Subscriber.FullName (@Model.Subscriber.PhoneNumber)</dd>
+        <dt class="col-sm-3">Місто</dt>
+        <dd class="col-sm-9">@Model.City.CityName (@Model.City.PhoneCode)</dd>
+        <dt class="col-sm-3">Дата</dt>
+        <dd class="col-sm-9">@Model.CallDate.ToString("dd.MM.yyyy HH:mm")</dd>
+        <dt class="col-sm-3">Тривалість</dt>
+        <dd class="col-sm-9">@Model.DurationMin хв</dd>
+        <dt class="col-sm-3">Вартість</dt>
+        <dd class="col-sm-9">@Model.Cost.ToString("N2") грн</dd>
+    </dl>
+</div>
+
+<p class="fw-semibold">Ви дійсно бажаєте видалити цю розмову?</p>
+<form asp-action="Delete" asp-route-id="@Model.CallId" method="post">
+    <button type="submit" class="btn btn-danger">Так, видалити</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Скасувати</a>
+</form>

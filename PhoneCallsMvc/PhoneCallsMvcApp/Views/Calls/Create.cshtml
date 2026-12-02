@@ -1,0 +1,18 @@
+@model Call
+@{
+    ViewData["Title"] = "Нова розмова";
+}
+
+<h1 class="h3 mb-3">Нова розмова</h1>
+
+<form asp-action="Create" method="post" class="card card-body">
+    <partial name="_Form" model="Model" />
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary">Зберегти</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Скасувати</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
