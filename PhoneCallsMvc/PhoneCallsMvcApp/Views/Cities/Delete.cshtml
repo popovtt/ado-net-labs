@@ -1,0 +1,38 @@
+@model City
+@{
+    ViewData["Title"] = "Видалення міста";
+    var hasCalls = Model.Calls.Count > 0;
+}
+
+<h1 class="h3 mb-3">Видалення міста</h1>
+
+<div class="card card-body mb-3">
+    <dl class="row mb-0">
+        <dt class="col-sm-3">Місто</dt>
+        <dd class="col-sm-9">@Model.CityName</dd>
+        <dt class="col-sm-3">Телефонний код</dt>
+        <dd class="col-sm-9">@Model.PhoneCode</dd>
+        <dt class="col-sm-3">Тариф</dt>
+        <dd class="col-sm-9">@Model.TariffPerMinute.ToString("N2") грн/хв</dd>
+        <dt class="col-sm-3">Розмов</dt>
+        <dd class="col-sm-9">@Model.Calls.Count</dd>
+    </dl>
+</div>
+
+@if (hasCalls)
+{
+    <div class="alert alert-warning">
+        З цим містом є розмови (@Model.Calls.Count), тому видалити його не можна.
+        Спочатку видаліть ці розмови на сторінці
+        <a asp-controller="Calls" asp-action="Index" asp-route-cityId="@Model.CityId">«Розмови»</a>.
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">До списку</a>
+}
+else
+{
+    <p class="fw-semibold">Ви дійсно бажаєте видалити це місто?</p>
+    <form asp-action="Delete" asp-route-id="@Model.CityId" method="post">
+        <button type="submit" class="btn btn-danger">Так, видалити</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Скасувати</a>
+    </form>
+}

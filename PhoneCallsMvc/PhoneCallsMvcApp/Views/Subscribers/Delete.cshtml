@@ -1,0 +1,38 @@
+@model Subscriber
+@{
+    ViewData["Title"] = "Видалення абонента";
+    var hasCalls = Model.Calls.Count > 0;
+}
+
+<h1 class="h3 mb-3">Видалення абонента</h1>
+
+<div class="card card-body mb-3">
+    <dl class="row mb-0">
+        <dt class="col-sm-3">ПІБ</dt>
+        <dd class="col-sm-9">@Model.FullName</dd>
+        <dt class="col-sm-3">Телефонний номер</dt>
+        <dd class="col-sm-9">@Model.PhoneNumber</dd>
+        <dt class="col-sm-3">Домашня адреса</dt>
+        <dd class="col-sm-9">@Model.Address</dd>
+        <dt class="col-sm-3">Розмов</dt>
+        <dd class="col-sm-9">@Model.Calls.Count</dd>
+    </dl>
+</div>
+
+@if (hasCalls)
+{
+    <div class="alert alert-warning">
+        У абонента є розмови (@Model.Calls.Count), тому видалити його не можна.
+        Спочатку видаліть його розмови на сторінці
+        <a asp-controller="Calls" asp-action="Index" asp-route-subscriberId="@Model.SubscriberId">«Розмови»</a>.
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">До списку</a>
+}
+else
+{
+    <p class="fw-semibold">Ви дійсно бажаєте видалити цього абонента?</p>
+    <form asp-action="Delete" asp-route-id="@Model.SubscriberId" method="post">
+        <button type="submit" class="btn btn-danger">Так, видалити</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Скасувати</a>
+    </form>
+}

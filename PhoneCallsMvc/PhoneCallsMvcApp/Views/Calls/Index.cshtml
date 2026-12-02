@@ -1,0 +1,72 @@
+@model List<Call>
+@{
+    ViewData["Title"] = "Розмови";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 m-0">Телефонні розмови</h1>
+    <a asp-action="Create" class="btn btn-primary">+ Нова розмова</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-5">
+        <select name="subscriberId" asp-items="ViewBag.SubscriberList" class="form-select">
+            <option value="">— усі абоненти —</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select name="cityId" asp-items="ViewBag.CityList" class="form-select">
+            <option value="">— усі міста —</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-outline-primary">Фільтрувати</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Скинути</a>
+    </div>
+</form>
+
+<p class="fw-semibold">
+    Розмов: @Model.Count &nbsp;·&nbsp; Хвилин: @Model.Sum(c => c.DurationMin) &nbsp;·&nbsp; Сума: @Model.Sum(c => c.Cost).ToString("N2") грн
+</p>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Розмов не знайдено.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Дата</th>
+                    <th>Абонент</th>
+                    <th>Телефон</th>
+                    <th>Місто (код)</th>
+                    <th class="text-end">Хв</th>
+                    <th class="text-end">Тариф</th>
+                    <th class="text-end">Вартість, грн</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td class="text-nowrap">@c.CallDate.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td><a asp-controller="Subscribers" asp-action="Details" asp-route-id="@c.SubscriberId">@c.Subscriber.FullName</a></td>
+                        <td>@c.Subscriber.PhoneNumber</td>
+                        <td>@c.City.CityName (@c.City.PhoneCode)</td>
+                        <td class="text-end">@c.DurationMin</td>
+                        <td class="text-end">@c.City.TariffPerMinute.ToString("N2")</td>
+                        <td class="text-end">@c.Cost.ToString("N2")</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@c.CallId" class="btn btn-sm btn-outline-primary">Редагувати</a>
+                            <a asp-action="Delete" asp-route-id="@c.CallId" class="btn btn-sm btn-outline-danger">Видалити</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
