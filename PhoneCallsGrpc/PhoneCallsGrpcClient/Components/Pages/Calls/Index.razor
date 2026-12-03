@@ -1,0 +1,188 @@
+@page "/calls"
+@inherits GrpcPage
+@inject CallService.CallServiceClient Calls
+@inject SubscriberService.SubscriberServiceClient SubscriberClient
+@inject CityService.CityServiceClient CityClient
+@inject NavigationManager Nav
+
+<PageTitle>Розмови — Телефонні розмови (gRPC)</PageTitle>
+
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Телефонні розмови</h1>
+    <button class="btn btn-primary" @onclick="OpenCreate" disabled="@(_subscribers.Count == 0 || _cities.Count == 0)">+ Додати розмову</button>
+</div>
+
+@* Фільтр зберігається в адресі (?subscriberId=&cityId=) і передається серверу в ListCallsRequest *@
+<div class="row g-2 mb-3 align-items-end">
+    <div class="col-md-5">
+        <label class="form-label small text-muted mb-1" for="fSub">Абонент</label>
+        <select id="fSub" class="form-select" value="@(SubscriberId ?? 0)" @onchange="e => ApplyFilter(ParseId(e.Value), CityId)">
+            <option value="0">Усі абоненти</option>
+            @foreach (var s in _subscribers)
+            {
+                <option value="@s.Id">@s.Label</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label small text-muted mb-1" for="fCity">Місто</label>
+        <select id="fCity" class="form-select" value="@(CityId ?? 0)" @onchange="e => ApplyFilter(SubscriberId, ParseId(e.Value))">
+            <option value="0">Усі міста</option>
+            @foreach (var c in _cities)
+            {
+                <option value="@c.Id">@c.Label</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        @if (SubscriberId is not null || CityId is not null)
+        {
+            <button class="btn btn-outline-secondary w-100" @onclick="() => ApplyFilter(null, null)">Скинути фільтр</button>
+        }
+    </div>
+</div>
+
+@if (_calls is null)
+{
+    <p class="text-muted">Завантаження…</p>
+}
+else if (_calls.Items.Count == 0)
+{
+    <p class="text-muted">Розмов не знайдено.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Дата й час</th>
+                    <th>Абонент</th>
+                    <th>Місто</th>
+                    <th class="text-end">Хвилин</th>
+                    <th class="text-end">Тариф, грн/хв</th>
+                    <th class="text-end">Вартість, грн</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in _calls.Items)
+                {
+                    <tr>
+                        <td class="text-nowrap">@c.LocalDate.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td><a href="subscribers/@c.SubscriberId">@c.SubscriberName</a></td>
+                        <td><a href="cities/@c.CityId">@c.CityLabel</a></td>
+                        <td class="text-end">@c.DurationMin</td>
+                        <td class="text-end">@(((decimal)c.TariffPerMinute).ToString("N2"))</td>
+                        <td class="text-end">@(((decimal)c.Cost).ToString("N2"))</td>
+                        <td class="text-end text-nowrap">
+                            <button class="btn btn-sm btn-outline-primary" @onclick="() => OpenEdit(c)">Змінити</button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => _toDelete = c">Видалити</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot class="fw-semibold">
+                <tr>
+                    <td colspan="3">Разом: @_calls.Items.Count розм.</td>
+                    <td class="text-end">@_calls.TotalMinutes</td>
+                    <td></td>
+                    <td class="text-end">@(((decimal)_calls.TotalCost).ToString("N2"))</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+}
+
+<Modal Visible="_editing is not null" VisibleChanged="CloseForm" Large="true"
+       Title="@(_editing?.Id == 0 ? "Нова розмова" : "Редагування розмови")">
+    @if (_editing is not null)
+    {
+        <CallEditor Model="_editing" Subscribers="_subscribers" Cities="_cities"
+                    OnSaved="OnSavedAsync" OnCancel="CloseForm" />
+    }
+</Modal>
+
+<ConfirmDelete TItem="Call" @bind-Item="_toDelete"
+               Describe="@(c => $"розмову {c.SubscriberName} з містом {c.CityName} від {c.LocalDate:dd.MM.yyyy HH:mm}")"
+               OnConfirm="DeleteAsync" />
+
+@code {
+    [SupplyParameterFromQuery] public int? SubscriberId { get; set; }
+    [SupplyParameterFromQuery] public int? CityId { get; set; }
+
+    private CallList? _calls;
+    private List<Subscriber> _subscribers = [];
+    private List<City> _cities = [];
+
+    private CallForm? _editing;   // розмова у формі (Id = 0 — нова)
+    private Call? _toDelete;
+
+    protected override Task OnInitializedAsync() => RunAsync(LoadListsAsync);
+
+    // Викликається і при першому відкритті, і коли змінюється фільтр в адресі
+    protected override Task OnParametersSetAsync() => RunAsync(LoadCallsAsync);
+
+    // Зміни від будь-якого клієнта: оновлюємо таблицю, а при зміні абонентів чи міст — і списки вибору
+    protected override async Task OnServerChangedAsync(ChangeEvent change)
+    {
+        if (change.Entity is EntityKind.Subscriber or EntityKind.City) await LoadListsAsync();
+        await LoadCallsAsync();
+    }
+
+    private async Task LoadListsAsync()
+    {
+        _subscribers = (await SubscriberClient.ListAsync(new ListSubscribersRequest())).Items.ToList();
+        _cities = (await CityClient.ListAsync(new())).Items.ToList();
+    }
+
+    private async Task LoadCallsAsync()
+    {
+        var request = new ListCallsRequest();
+        if (SubscriberId is int sid) request.SubscriberId = sid;
+        if (CityId is int cid) request.CityId = cid;
+        _calls = await Calls.ListAsync(request);
+    }
+
+    private static int? ParseId(object? value) =>
+        int.TryParse(value?.ToString(), out var id) && id > 0 ? id : null;
+
+    private void ApplyFilter(int? subscriberId, int? cityId) =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["subscriberId"] = subscriberId,
+            ["cityId"] = cityId,
+        }));
+
+    private void OpenCreate()
+    {
+        var now = DateTime.Now;
+        _editing = new CallForm
+        {
+            // Якщо список відфільтровано, підставляємо обраних абонента й місто
+            SubscriberId = SubscriberId ?? 0,
+            CityId = CityId ?? 0,
+            CallDate = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0),
+            DurationMin = 1,
+        };
+    }
+
+    // Форма отримує копію, тож «Скасувати» не змінює рядок у таблиці
+    private void OpenEdit(Call c) => _editing = CallForm.From(c);
+
+    private void CloseForm() => _editing = null;
+
+    private async Task OnSavedAsync()
+    {
+        _editing = null;
+        await RunAsync(LoadCallsAsync);
+    }
+
+    private async Task DeleteAsync(Call c)
+    {
+        if (await RunAsync(async () => await Calls.DeleteAsync(new IdRequest { Id = c.Id })))
+            Notifier.Success("Розмову видалено.");
+        await RunAsync(LoadCallsAsync);
+    }
+}

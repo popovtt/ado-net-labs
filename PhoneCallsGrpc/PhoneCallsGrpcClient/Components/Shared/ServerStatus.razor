@@ -1,0 +1,36 @@
+@* Стан підписки на потік змін gRPC-сервера та остання отримана подія. *@
+@implements IDisposable
+@inject ChangeFeed ChangeFeed
+
+<div class="d-flex flex-column align-items-md-end small text-white-50">
+    @if (ChangeFeed.Connected)
+    {
+        <span class="badge text-bg-light" title="Підписка ReportService.WatchChanges активна">● gRPC: підключено</span>
+    }
+    else
+    {
+        <span class="badge text-bg-danger" title="Немає з'єднання з PhoneCallsGrpcServer, повторна спроба кожні 3 с">● gRPC: немає з'єднання</span>
+    }
+    @if (ChangeFeed.LastChange is { } last)
+    {
+        <span class="mt-1" title="Остання подія з потоку змін">
+            @last.At.ToDateTime().ToLocalTime().ToString("HH:mm:ss") — @KindText(last.Kind): @last.Description
+        </span>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized() => ChangeFeed.StatusChanged += OnStatusChanged;
+
+    private void OnStatusChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private static string KindText(ChangeKind kind) => kind switch
+    {
+        ChangeKind.Created => "додано",
+        ChangeKind.Updated => "змінено",
+        ChangeKind.Deleted => "видалено",
+        _ => "зміна",
+    };
+
+    public void Dispose() => ChangeFeed.StatusChanged -= OnStatusChanged;
+}

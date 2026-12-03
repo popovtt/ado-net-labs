@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="PhoneCallsGrpcClient/PhoneCallsGrpcClient.csproj" />
+  <Project Path="PhoneCallsGrpcServer/PhoneCallsGrpcServer.csproj" />
+</Solution>

@@ -1,0 +1,113 @@
+@page "/subscribers/{Id:int}"
+@inherits GrpcPage
+@inject SubscriberService.SubscriberServiceClient Subscribers
+@inject CallService.CallServiceClient Calls
+
+<PageTitle>Абонент — Телефонні розмови (gRPC)</PageTitle>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="subscribers">Абоненти</a></li>
+        <li class="breadcrumb-item active">@(_subscriber?.FullName ?? "Абонент")</li>
+    </ol>
+</nav>
+
+@if (_notFound)
+{
+    <div class="alert alert-warning">Абонента не знайдено. <a href="subscribers">До списку</a></div>
+}
+else if (_subscriber is null || _calls is null)
+{
+    <p class="text-muted">Завантаження…</p>
+}
+else
+{
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">@_subscriber.FullName</h1>
+        <a class="btn btn-outline-primary" href="subscribers/@Id/edit">Змінити</a>
+    </div>
+
+    <dl class="row mb-4">
+        <dt class="col-sm-3">Телефонний номер</dt>
+        <dd class="col-sm-9">@_subscriber.PhoneNumber</dd>
+        <dt class="col-sm-3">Домашня адреса</dt>
+        <dd class="col-sm-9">@_subscriber.Address</dd>
+    </dl>
+
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
+        <h2 class="h5 mb-0">Розмови</h2>
+        <a class="btn btn-sm btn-primary" href="calls?subscriberId=@Id">Керувати розмовами абонента →</a>
+    </div>
+
+    @if (_calls.Items.Count == 0)
+    {
+        <p class="text-muted">У абонента ще немає розмов.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Дата й час</th>
+                        <th>Місто</th>
+                        <th class="text-end">Хвилин</th>
+                        <th class="text-end">Тариф, грн/хв</th>
+                        <th class="text-end">Вартість, грн</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in _calls.Items)
+                    {
+                        <tr>
+                            <td>@c.LocalDate.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td><a href="cities/@c.CityId">@c.CityLabel</a></td>
+                            <td class="text-end">@c.DurationMin</td>
+                            <td class="text-end">@(((decimal)c.TariffPerMinute).ToString("N2"))</td>
+                            <td class="text-end">@(((decimal)c.Cost).ToString("N2"))</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="fw-semibold">
+                    <tr>
+                        <td colspan="2">Разом: @_calls.Items.Count розм., @_calls.Items.Select(c => c.CityId).Distinct().Count() різн. міст</td>
+                        <td class="text-end">@_calls.TotalMinutes</td>
+                        <td></td>
+                        <td class="text-end">@(((decimal)_calls.TotalCost).ToString("N2"))</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Subscriber? _subscriber;
+    private CallList? _calls;
+    private bool _notFound;
+
+    protected override Task OnParametersSetAsync() => LoadOrNotFoundAsync();
+
+    protected override Task OnServerChangedAsync(ChangeEvent change) =>
+        change.Entity is EntityKind.Subscriber or EntityKind.Call or EntityKind.City ? LoadOrNotFoundAsync() : Task.CompletedTask;
+
+    private async Task LoadOrNotFoundAsync()
+    {
+        try
+        {
+            _subscriber = await Subscribers.GetAsync(new IdRequest { Id = Id });
+            _calls = await Calls.ListAsync(new ListCallsRequest { SubscriberId = Id });
+            _notFound = false;
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+        {
+            _notFound = true;   // напр. абонента щойно видалив інший клієнт
+        }
+        catch (RpcException ex)
+        {
+            Notifier.Error(ex.Describe());
+        }
+    }
+}

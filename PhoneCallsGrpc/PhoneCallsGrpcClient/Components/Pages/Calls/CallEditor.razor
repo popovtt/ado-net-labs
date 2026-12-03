@@ -1,0 +1,97 @@
+@* Форма створення / редагування розмови у модальному вікні сторінки «Розмови». *@
+@inherits GrpcPage
+@inject CallService.CallServiceClient Calls
+
+<EditForm Model="Model" OnValidSubmit="SaveAsync" FormName="call">
+    <ServerValidator @ref="_serverValidator" />
+
+    <div class="modal-body">
+        <ValidationSummary class="alert alert-danger py-2" />
+
+        <div class="mb-3">
+            <label class="form-label" for="sub">Абонент *</label>
+            <InputSelect id="sub" class="form-select" @bind-Value="Model.SubscriberId">
+                <option value="0">— оберіть абонента —</option>
+                @foreach (var s in Subscribers)
+                {
+                    <option value="@s.Id">@s.Label</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="() => Model.SubscriberId" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="city">Місто *</label>
+            <InputSelect id="city" class="form-select" @bind-Value="Model.CityId">
+                <option value="0">— оберіть місто —</option>
+                @foreach (var c in Cities)
+                {
+                    <option value="@c.Id">@c.Label — @(((decimal)c.TariffPerMinute).ToString("N2")) грн/хв</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="() => Model.CityId" />
+        </div>
+
+        <div class="row g-3">
+            <div class="col-sm-7">
+                <label class="form-label" for="date">Дата й час розмови *</label>
+                <InputDate id="date" Type="InputDateType.DateTimeLocal" class="form-control"
+                           ParsingErrorMessage="Вкажіть коректну дату" @bind-Value="Model.CallDate" />
+                <ValidationMessage For="() => Model.CallDate" />
+            </div>
+            <div class="col-sm-5">
+                <label class="form-label" for="dur">Тривалість, хв *</label>
+                <InputNumber id="dur" class="form-control"
+                             ParsingErrorMessage="Тривалість має бути цілим числом" @bind-Value="Model.DurationMin" />
+                <ValidationMessage For="() => Model.DurationMin" />
+            </div>
+        </div>
+
+        @if (Cities.FirstOrDefault(c => c.Id == Model.CityId) is { } city && Model.DurationMin > 0)
+        {
+            var tariff = (decimal)city.TariffPerMinute;
+            <div class="alert alert-info py-2 mt-3 mb-0">
+                Попередня вартість: @Model.DurationMin хв × @tariff.ToString("N2") грн =
+                <strong>@((Model.DurationMin * tariff).ToString("N2")) грн</strong>
+            </div>
+        }
+    </div>
+
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" @onclick="OnCancel">Скасувати</button>
+        <button type="submit" class="btn btn-primary" disabled="@_saving">Зберегти</button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired] public CallForm Model { get; set; } = null!;
+    [Parameter, EditorRequired] public List<Subscriber> Subscribers { get; set; } = [];
+    [Parameter, EditorRequired] public List<City> Cities { get; set; } = [];
+    [Parameter] public EventCallback OnSaved { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private ServerValidator? _serverValidator;
+    private bool _saving;
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            var isNew = Model.Id == 0;
+            var ok = await RunAsync(async () =>
+            {
+                if (isNew) await Calls.CreateAsync(Model.ToProto());
+                else await Calls.UpdateAsync(Model.ToProto());
+            }, _serverValidator);
+            if (!ok) return;
+
+            Notifier.Success(isNew ? "Розмову додано." : "Зміни розмови збережено.");
+            await OnSaved.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}
