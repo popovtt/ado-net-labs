@@ -1,0 +1,184 @@
+@page "/calls"
+@inject IDbContextFactory<PhoneCallsContext> DbFactory
+@inject NavigationManager Nav
+@inject Notifier Notifier
+
+<PageTitle>Розмови — Телефонні розмови</PageTitle>
+
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Телефонні розмови</h1>
+    <button class="btn btn-primary" @onclick="OpenCreate" disabled="@(_subscribers.Count == 0 || _cities.Count == 0)">+ Додати розмову</button>
+</div>
+
+@* Фільтр зберігається в адресі (?subscriberId=&cityId=), тож посиланням можна поділитися *@
+<div class="row g-2 mb-3 align-items-end">
+    <div class="col-md-5">
+        <label class="form-label small text-muted mb-1" for="fSub">Абонент</label>
+        <select id="fSub" class="form-select" value="@(SubscriberId ?? 0)" @onchange="e => ApplyFilter(ParseId(e.Value), CityId)">
+            <option value="0">Усі абоненти</option>
+            @foreach (var s in _subscribers)
+            {
+                <option value="@s.SubscriberId">@s.Label</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label small text-muted mb-1" for="fCity">Місто</label>
+        <select id="fCity" class="form-select" value="@(CityId ?? 0)" @onchange="e => ApplyFilter(SubscriberId, ParseId(e.Value))">
+            <option value="0">Усі міста</option>
+            @foreach (var c in _cities)
+            {
+                <option value="@c.CityId">@c.Label</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        @if (SubscriberId is not null || CityId is not null)
+        {
+            <button class="btn btn-outline-secondary w-100" @onclick="() => ApplyFilter(null, null)">Скинути фільтр</button>
+        }
+    </div>
+</div>
+
+@if (_calls is null)
+{
+    <p class="text-muted">Завантаження…</p>
+}
+else if (_calls.Count == 0)
+{
+    <p class="text-muted">Розмов не знайдено.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Дата й час</th>
+                    <th>Абонент</th>
+                    <th>Місто</th>
+                    <th class="text-end">Хвилин</th>
+                    <th class="text-end">Тариф, грн/хв</th>
+                    <th class="text-end">Вартість, грн</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in _calls)
+                {
+                    <tr>
+                        <td class="text-nowrap">@c.CallDate.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td><a href="subscribers/@c.SubscriberId">@c.Subscriber.FullName</a></td>
+                        <td><a href="cities/@c.CityId">@c.City.Label</a></td>
+                        <td class="text-end">@c.DurationMin</td>
+                        <td class="text-end">@c.City.TariffPerMinute.ToString("N2")</td>
+                        <td class="text-end">@c.Cost.ToString("N2")</td>
+                        <td class="text-end text-nowrap">
+                            <button class="btn btn-sm btn-outline-primary" @onclick="() => OpenEdit(c)">Змінити</button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => _toDelete = c">Видалити</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot class="fw-semibold">
+                <tr>
+                    <td colspan="3">Разом: @_calls.Count розм.</td>
+                    <td class="text-end">@_calls.Sum(c => c.DurationMin)</td>
+                    <td></td>
+                    <td class="text-end">@_calls.Sum(c => c.Cost).ToString("N2")</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+}
+
+<Modal Visible="_editing is not null" VisibleChanged="CloseForm" Large="true"
+       Title="@(_editing?.CallId == 0 ? "Нова розмова" : "Редагування розмови")">
+    @if (_editing is not null)
+    {
+        <CallForm Model="_editing" Subscribers="_subscribers" Cities="_cities"
+                  OnSaved="OnSavedAsync" OnCancel="CloseForm" />
+    }
+</Modal>
+
+<ConfirmDelete TItem="Call" @bind-Item="_toDelete"
+               Describe="@(c => $"розмову {c.Subscriber.FullName} з містом {c.City.CityName} від {c.CallDate:dd.MM.yyyy HH:mm}")"
+               OnConfirm="DeleteAsync" />
+
+@code {
+    [SupplyParameterFromQuery] public int? SubscriberId { get; set; }
+    [SupplyParameterFromQuery] public int? CityId { get; set; }
+
+    private List<Call>? _calls;
+    private List<Subscriber> _subscribers = [];
+    private List<City> _cities = [];
+
+    private Call? _editing;   // розмова у формі (CallId = 0 — нова)
+    private Call? _toDelete;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        _subscribers = await db.Subscribers.AsNoTracking().OrderBy(s => s.LastName).ThenBy(s => s.FirstName).ToListAsync();
+        _cities = await db.Cities.AsNoTracking().OrderBy(c => c.CityName).ToListAsync();
+    }
+
+    // Викликається і при першому відкритті, і коли змінюється фільтр в адресі
+    protected override Task OnParametersSetAsync() => LoadCallsAsync();
+
+    private async Task LoadCallsAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var query = db.Calls.AsNoTracking().Include(c => c.Subscriber).Include(c => c.City).AsQueryable();
+        if (SubscriberId is int sid) query = query.Where(c => c.SubscriberId == sid);
+        if (CityId is int cid) query = query.Where(c => c.CityId == cid);
+        _calls = await query.OrderByDescending(c => c.CallDate).ToListAsync();
+    }
+
+    private static int? ParseId(object? value) =>
+        int.TryParse(value?.ToString(), out var id) && id > 0 ? id : null;
+
+    private void ApplyFilter(int? subscriberId, int? cityId) =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["subscriberId"] = subscriberId,
+            ["cityId"] = cityId,
+        }));
+
+    private void OpenCreate() => _editing = new Call
+    {
+        // Якщо список відфільтровано, підставляємо обраних абонента й місто
+        SubscriberId = SubscriberId ?? 0,
+        CityId = CityId ?? 0,
+        CallDate = DateTime.Now.Date.AddHours(DateTime.Now.Hour).AddMinutes(DateTime.Now.Minute),
+        DurationMin = 1,
+    };
+
+    // Редагуємо копію, щоб «Скасувати» не змінювало рядок у таблиці
+    private void OpenEdit(Call c) => _editing = new Call
+    {
+        CallId = c.CallId,
+        SubscriberId = c.SubscriberId,
+        CityId = c.CityId,
+        CallDate = c.CallDate,
+        DurationMin = c.DurationMin,
+    };
+
+    private void CloseForm() => _editing = null;
+
+    private async Task OnSavedAsync()
+    {
+        _editing = null;
+        await LoadCallsAsync();
+    }
+
+    private async Task DeleteAsync(Call c)
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var deleted = await db.Calls.Where(x => x.CallId == c.CallId).ExecuteDeleteAsync();
+        if (deleted == 0) Notifier.Error("Розмову вже видалено.");
+        else Notifier.Success("Розмову видалено.");
+        await LoadCallsAsync();
+    }
+}

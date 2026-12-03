@@ -1,0 +1,18 @@
+@implements IDisposable
+@inject Notifier Notifier
+
+@if (Notifier.Message is { } message)
+{
+    <div class="alert @(Notifier.IsError ? "alert-danger" : "alert-success") alert-dismissible" role="alert">
+        @message
+        <button type="button" class="btn-close" aria-label="Закрити" @onclick="Notifier.Clear"></button>
+    </div>
+}
+
+@code {
+    protected override void OnInitialized() => Notifier.Changed += OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Notifier.Changed -= OnChanged;
+}

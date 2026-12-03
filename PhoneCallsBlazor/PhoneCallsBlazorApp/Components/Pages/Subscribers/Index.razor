@@ -1,0 +1,124 @@
+@page "/subscribers"
+@inject IDbContextFactory<PhoneCallsContext> DbFactory
+@inject Notifier Notifier
+
+<PageTitle>Абоненти — Телефонні розмови</PageTitle>
+
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Абоненти</h1>
+    <a class="btn btn-primary" href="subscribers/create">+ Додати абонента</a>
+</div>
+
+<div class="input-group mb-3" style="max-width: 32rem">
+    <span class="input-group-text">🔍</span>
+    <input class="form-control" placeholder="Пошук за ПІБ, телефоном або адресою"
+           @bind="_search" @bind:event="oninput" @bind:after="LoadAsync" />
+    @if (!string.IsNullOrEmpty(_search))
+    {
+        <button class="btn btn-outline-secondary" @onclick="ClearSearch">Скинути</button>
+    }
+</div>
+
+@if (_rows is null)
+{
+    <p class="text-muted">Завантаження…</p>
+}
+else if (_rows.Count == 0)
+{
+    <p class="text-muted">Абонентів не знайдено.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>ПІБ</th>
+                    <th>Телефон</th>
+                    <th>Домашня адреса</th>
+                    <th class="text-end">Розмов</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in _rows)
+                {
+                    <tr>
+                        <td><a href="subscribers/@r.Subscriber.SubscriberId">@r.Subscriber.FullName</a></td>
+                        <td>@r.Subscriber.PhoneNumber</td>
+                        <td>@r.Subscriber.Address</td>
+                        <td class="text-end">@r.Calls</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary" href="subscribers/@r.Subscriber.SubscriberId/edit">Змінити</a>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => _toDelete = r.Subscriber">Видалити</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted small">Знайдено: @_rows.Count</p>
+}
+
+<ConfirmDelete TItem="Subscriber" @bind-Item="_toDelete"
+               Describe="@(s => $"абонента {s.FullName} ({s.PhoneNumber})")"
+               OnConfirm="DeleteAsync" />
+
+@code {
+    private record Row(Subscriber Subscriber, int Calls);
+
+    private List<Row>? _rows;
+    private string _search = "";
+    private Subscriber? _toDelete;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var query = db.Subscribers.AsNoTracking();
+
+        var s = _search.Trim();
+        if (s.Length > 0)
+            query = query.Where(x => x.LastName.Contains(s) || x.FirstName.Contains(s) ||
+                                     (x.MiddleName != null && x.MiddleName.Contains(s)) ||
+                                     x.PhoneNumber.Contains(s) || x.Street.Contains(s));
+
+        _rows = (await query
+                .OrderBy(x => x.LastName).ThenBy(x => x.FirstName)
+                .Select(x => new { Subscriber = x, Calls = x.Calls.Count() })
+                .ToListAsync())
+            .Select(x => new Row(x.Subscriber, x.Calls))
+            .ToList();
+    }
+
+    private Task ClearSearch()
+    {
+        _search = "";
+        return LoadAsync();
+    }
+
+    private async Task DeleteAsync(Subscriber s)
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var reason = await new DataRules(db).WhyCannotDeleteSubscriberAsync(s.SubscriberId);
+        if (reason is not null)
+        {
+            Notifier.Error(reason);
+            return;
+        }
+
+        try
+        {
+            var deleted = await db.Subscribers.Where(x => x.SubscriberId == s.SubscriberId).ExecuteDeleteAsync();
+            if (deleted == 0) Notifier.Error("Абонента вже видалено.");
+            else Notifier.Success($"Абонента «{s.FullName}» видалено.");
+        }
+        catch (DbException)
+        {
+            // Хтось щойно додав абоненту розмову — спрацювало обмеження зовнішнього ключа в БД
+            Notifier.Error("Не вдалося видалити абонента: у нього є розмови.");
+        }
+        await LoadAsync();
+    }
+}

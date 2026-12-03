@@ -1,0 +1,38 @@
+@* Підтвердження видалення. Показується, коли Item не null. *@
+@typeparam TItem where TItem : class
+
+<Modal Visible="Item is not null" VisibleChanged="Cancel" Title="Підтвердження видалення">
+    <div class="modal-body">
+        @if (Item is not null)
+        {
+            <p class="mb-0">Видалити <strong>@Describe(Item)</strong>? Дію не можна скасувати.</p>
+        }
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" @onclick="Cancel">Скасувати</button>
+        <button type="button" class="btn btn-danger" disabled="@_busy" @onclick="Confirm">Видалити</button>
+    </div>
+</Modal>
+
+@code {
+    [Parameter] public TItem? Item { get; set; }
+    [Parameter] public EventCallback<TItem?> ItemChanged { get; set; }
+    [Parameter, EditorRequired] public Func<TItem, string> Describe { get; set; } = _ => "";
+    [Parameter, EditorRequired] public EventCallback<TItem> OnConfirm { get; set; }
+
+    private bool _busy;
+
+    private Task Cancel() => ItemChanged.InvokeAsync(null);
+
+    private async Task Confirm()
+    {
+        if (Item is null) return;
+        _busy = true;
+        try
+        {
+            await OnConfirm.InvokeAsync(Item);
+            await ItemChanged.InvokeAsync(null);
+        }
+        finally { _busy = false; }
+    }
+}
