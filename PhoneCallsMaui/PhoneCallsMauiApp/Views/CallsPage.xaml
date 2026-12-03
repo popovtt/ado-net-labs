@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PhoneCallsMauiApp.ViewModels"
+             x:Class="PhoneCallsMauiApp.Views.CallsPage"
+             x:DataType="vm:CallsViewModel"
+             Title="Розмови"
+             Shell.NavBarIsVisible="False">
+
+    <Grid Padding="24,16" RowSpacing="12" RowDefinitions="Auto,Auto,*,Auto">
+
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+            <Label Text="Телефонні розмови" Style="{StaticResource PageTitle}" />
+            <ActivityIndicator Grid.Column="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HeightRequest="24" />
+            <Button Grid.Column="2" Text="+ Додати розмову" Command="{Binding AddCommand}" />
+        </Grid>
+
+        <!-- Фільтр -->
+        <HorizontalStackLayout Grid.Row="1" Spacing="12">
+            <VerticalStackLayout>
+                <Label Text="Абонент" Style="{StaticResource FieldLabel}" Margin="0" />
+                <Picker ItemsSource="{Binding SubscriberFilter}" SelectedItem="{Binding SelectedSubscriber}"
+                        ItemDisplayBinding="{Binding Label, x:DataType=vm:LookupItem}" WidthRequest="320" />
+            </VerticalStackLayout>
+            <VerticalStackLayout>
+                <Label Text="Місто" Style="{StaticResource FieldLabel}" Margin="0" />
+                <Picker ItemsSource="{Binding CityFilter}" SelectedItem="{Binding SelectedCity}"
+                        ItemDisplayBinding="{Binding Label, x:DataType=vm:LookupItem}" WidthRequest="220" />
+            </VerticalStackLayout>
+            <Button Text="Скинути фільтр" Command="{Binding ClearFilterCommand}" Style="{StaticResource SecondaryButton}"
+                    VerticalOptions="End" MinimumHeightRequest="34" />
+        </HorizontalStackLayout>
+
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Items}" SelectionMode="None">
+            <CollectionView.Header>
+                <Grid ColumnDefinitions="130,2*,1.3*,60,80,90,100,180" ColumnSpacing="8" Padding="8,6">
+                    <Label Text="Дата й час" Style="{StaticResource Th}" />
+                    <Label Grid.Column="1" Text="Абонент" Style="{StaticResource Th}" />
+                    <Label Grid.Column="2" Text="Місто" Style="{StaticResource Th}" />
+                    <Label Grid.Column="3" Text="Код" Style="{StaticResource Th}" />
+                    <Label Grid.Column="4" Text="Хвилин" Style="{StaticResource ThNum}" />
+                    <Label Grid.Column="5" Text="Тариф" Style="{StaticResource ThNum}" />
+                    <Label Grid.Column="6" Text="Вартість" Style="{StaticResource ThNum}" />
+                </Grid>
+            </CollectionView.Header>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:CallListItem">
+                    <VerticalStackLayout>
+                        <Grid ColumnDefinitions="130,2*,1.3*,60,80,90,100,180" ColumnSpacing="8" Padding="8,6">
+                            <Label Text="{Binding CallDate, StringFormat='{0:dd.MM.yyyy HH:mm}'}" Style="{StaticResource Td}" />
+                            <Label Grid.Column="1" Text="{Binding Subscriber}" Style="{StaticResource Td}" />
+                            <Label Grid.Column="2" Text="{Binding City}" Style="{StaticResource Td}" />
+                            <Label Grid.Column="3" Text="{Binding PhoneCode}" Style="{StaticResource Td}" />
+                            <Label Grid.Column="4" Text="{Binding DurationMin}" Style="{StaticResource TdNum}" />
+                            <Label Grid.Column="5" Text="{Binding Tariff, StringFormat='{0:N2}'}" Style="{StaticResource TdNum}" />
+                            <Label Grid.Column="6" Text="{Binding Cost, StringFormat='{0:N2}'}" Style="{StaticResource TdNum}" />
+                            <HorizontalStackLayout Grid.Column="7" Spacing="6" HorizontalOptions="End">
+                                <Button Text="Змінити" Style="{StaticResource SmallButton}"
+                                        Command="{Binding EditCommand, Source={RelativeSource AncestorType={x:Type vm:CallsViewModel}}, x:DataType=vm:CallsViewModel}"
+                                        CommandParameter="{Binding .}" />
+                                <Button Text="Видалити" Style="{StaticResource DangerButton}"
+                                        Command="{Binding DeleteCommand, Source={RelativeSource AncestorType={x:Type vm:CallsViewModel}}, x:DataType=vm:CallsViewModel}"
+                                        CommandParameter="{Binding .}" />
+                            </HorizontalStackLayout>
+                        </Grid>
+                        <BoxView Style="{StaticResource RowSeparator}" />
+                    </VerticalStackLayout>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.EmptyView>
+                <Label Text="Розмов за цим фільтром немає." Style="{StaticResource Muted}" Margin="8" />
+            </CollectionView.EmptyView>
+        </CollectionView>
+
+        <!-- Підсумок за поточним фільтром -->
+        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="16,8">
+            <HorizontalStackLayout Spacing="24">
+                <Label>
+                    <Label.FormattedText>
+                        <FormattedString>
+                            <Span Text="Розмов: " />
+                            <Span Text="{Binding Items.Count}" FontFamily="OpenSansSemibold" />
+                        </FormattedString>
+                    </Label.FormattedText>
+                </Label>
+                <Label>
+                    <Label.FormattedText>
+                        <FormattedString>
+                            <Span Text="Хвилин: " />
+                            <Span Text="{Binding TotalMinutes}" FontFamily="OpenSansSemibold" />
+                        </FormattedString>
+                    </Label.FormattedText>
+                </Label>
+                <Label>
+                    <Label.FormattedText>
+                        <FormattedString>
+                            <Span Text="Сума: " />
+                            <Span Text="{Binding TotalCost, StringFormat='{0:N2} грн'}" FontFamily="OpenSansSemibold" />
+                        </FormattedString>
+                    </Label.FormattedText>
+                </Label>
+            </HorizontalStackLayout>
+        </Border>
+    </Grid>
+</ContentPage>

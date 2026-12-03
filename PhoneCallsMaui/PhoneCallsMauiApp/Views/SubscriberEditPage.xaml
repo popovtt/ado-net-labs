@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PhoneCallsMauiApp.ViewModels"
+             x:Class="PhoneCallsMauiApp.Views.SubscriberEditPage"
+             x:DataType="vm:SubscriberEditViewModel"
+             Title="{Binding Title}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24,16" MaximumWidthRequest="640" HorizontalOptions="Start" WidthRequest="640">
+            <Label Text="{Binding Summary}" IsVisible="{Binding Summary, Converter={StaticResource HasText}}"
+                   Style="{StaticResource FieldError}" FontSize="14" />
+
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                <VerticalStackLayout>
+                    <Label Text="Прізвище *" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding Item.LastName}" MaxLength="50" ReturnCommand="{Binding SaveCommand}" />
+                    <Label Text="{Binding Errors[LastName]}" IsVisible="{Binding Errors[LastName], Converter={StaticResource HasText}}" Style="{StaticResource FieldError}" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="1">
+                    <Label Text="Ім'я *" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding Item.FirstName}" MaxLength="50" ReturnCommand="{Binding SaveCommand}" />
+                    <Label Text="{Binding Errors[FirstName]}" IsVisible="{Binding Errors[FirstName], Converter={StaticResource HasText}}" Style="{StaticResource FieldError}" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="2">
+                    <Label Text="По батькові" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding Item.MiddleName}" MaxLength="50" ReturnCommand="{Binding SaveCommand}" />
+                    <Label Text="{Binding Errors[MiddleName]}" IsVisible="{Binding Errors[MiddleName], Converter={StaticResource HasText}}" Style="{StaticResource FieldError}" />
+                </VerticalStackLayout>
+            </Grid>
+
+            <Label Text="Телефонний номер *" Style="{StaticResource FieldLabel}" />
+            <Entry Text="{Binding Item.PhoneNumber}" MaxLength="20" Keyboard="Telephone" Placeholder="напр. 41-23-45"
+                   ReturnCommand="{Binding SaveCommand}" />
+            <Label Text="{Binding Errors[PhoneNumber]}" IsVisible="{Binding Errors[PhoneNumber], Converter={StaticResource HasText}}" Style="{StaticResource FieldError}" />
+
+            <Label Text="Вулиця *" Style="{StaticResource FieldLabel}" />
+            <Entry Text="{Binding Item.Street}" MaxLength="100" Placeholder="напр. вул. Київська" ReturnCommand="{Binding SaveCommand}" />
+            <Label Text="{Binding Errors[Street]}" IsVisible="{Binding Errors[Street], Converter={StaticResource HasText}}" Style="{StaticResource FieldError}" />
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <VerticalStackLayout>
+                    <Label Text="Будинок *" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding Item.House}" MaxLength="10" ReturnCommand="{Binding SaveCommand}" />
+                    <Label Text="{Binding Errors[House]}" IsVisible="{Binding Errors[House], Converter={StaticResource HasText}}" Style="{StaticResource FieldError}" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="1">
+                    <Label Text="Квартира" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding Item.Apartment}" MaxLength="10" ReturnCommand="{Binding SaveCommand}" />
+                    <Label Text="{Binding Errors[Apartment]}" IsVisible="{Binding Errors[Apartment], Converter={StaticResource HasText}}" Style="{StaticResource FieldError}" />
+                </VerticalStackLayout>
+            </Grid>
+
+            <Label Text="* — обов'язкові поля" Style="{StaticResource Muted}" Margin="0,12,0,0" />
+
+            <HorizontalStackLayout Spacing="8" Margin="0,16,0,0">
+                <Button Text="Зберегти" Command="{Binding SaveCommand}" />
+                <Button Text="Скасувати" Command="{Binding CancelCommand}" Style="{StaticResource SecondaryButton}" MinimumHeightRequest="44" />
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HeightRequest="24" />
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

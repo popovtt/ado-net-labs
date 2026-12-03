@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PhoneCallsMauiApp.ViewModels"
+             xmlns:m="clr-namespace:PhoneCallsMauiApp.Models"
+             x:Class="PhoneCallsMauiApp.Views.HomePage"
+             x:DataType="vm:HomeViewModel"
+             Title="Головна"
+             Shell.NavBarIsVisible="False">
+
+    <Grid Padding="24,16" RowSpacing="12" RowDefinitions="Auto,Auto,Auto,*,Auto">
+
+        <Grid ColumnDefinitions="*,Auto">
+            <Label Text="Телефонні розмови" Style="{StaticResource PageTitle}" />
+            <ActivityIndicator Grid.Column="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HeightRequest="24" />
+        </Grid>
+
+        <!-- Картки зі статистикою -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout>
+                    <Label Text="Абонентів" Style="{StaticResource Muted}" />
+                    <Label Text="{Binding SubscribersCount}" FontSize="26" FontFamily="OpenSansSemibold" />
+                </VerticalStackLayout>
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource Card}">
+                <VerticalStackLayout>
+                    <Label Text="Міст" Style="{StaticResource Muted}" />
+                    <Label Text="{Binding CitiesCount}" FontSize="26" FontFamily="OpenSansSemibold" />
+                </VerticalStackLayout>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource Card}">
+                <VerticalStackLayout>
+                    <Label Text="Розмов" Style="{StaticResource Muted}" />
+                    <Label Text="{Binding CallsCount}" FontSize="26" FontFamily="OpenSansSemibold" />
+                </VerticalStackLayout>
+            </Border>
+            <Border Grid.Column="3" Style="{StaticResource Card}">
+                <VerticalStackLayout>
+                    <Label Text="Загальна вартість" Style="{StaticResource Muted}" />
+                    <Label Text="{Binding TotalCost, StringFormat='{0:N2} грн'}" FontSize="26" FontFamily="OpenSansSemibold" />
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+
+        <VerticalStackLayout Grid.Row="2" Spacing="4">
+            <Label Text="Підсумки по абонентах" Style="{StaticResource SectionTitle}" />
+            <HorizontalStackLayout>
+                <CheckBox IsChecked="{Binding OnlyMultiCity}" VerticalOptions="Center" />
+                <Label Text="Лише абоненти, які дзвонили щонайменше у два різні міста (виділені зеленим)"
+                       VerticalOptions="Center" />
+            </HorizontalStackLayout>
+            <Label Text="Натисніть на абонента, щоб переглянути його розмови." Style="{StaticResource Muted}" />
+        </VerticalStackLayout>
+
+        <CollectionView Grid.Row="3" ItemsSource="{Binding Report}" SelectionMode="None">
+            <CollectionView.Header>
+                <Grid ColumnDefinitions="3*,1.2*,80,100,80,120" ColumnSpacing="8" Padding="8,6">
+                    <Label Text="Абонент" Style="{StaticResource Th}" />
+                    <Label Grid.Column="1" Text="Телефон" Style="{StaticResource Th}" />
+                    <Label Grid.Column="2" Text="Розмов" Style="{StaticResource ThNum}" />
+                    <Label Grid.Column="3" Text="Різних міст" Style="{StaticResource ThNum}" />
+                    <Label Grid.Column="4" Text="Хвилин" Style="{StaticResource ThNum}" />
+                    <Label Grid.Column="5" Text="Сума, грн" Style="{StaticResource ThNum}" />
+                </Grid>
+            </CollectionView.Header>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="m:ReportRow">
+                    <VerticalStackLayout>
+                        <Grid ColumnDefinitions="3*,1.2*,80,100,80,120" ColumnSpacing="8" Padding="8,8"
+                              BackgroundColor="{Binding Cities, Converter={StaticResource MultiCityBackground}}">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding OpenCallsCommand, Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, x:DataType=vm:HomeViewModel}"
+                                    CommandParameter="{Binding .}" />
+                            </Grid.GestureRecognizers>
+                            <Label Text="{Binding Subscriber}" Style="{StaticResource Td}" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                            <Label Grid.Column="1" Text="{Binding Phone}" Style="{StaticResource Td}" />
+                            <Label Grid.Column="2" Text="{Binding Calls}" Style="{StaticResource TdNum}" />
+                            <Label Grid.Column="3" Text="{Binding Cities}" Style="{StaticResource TdNum}" />
+                            <Label Grid.Column="4" Text="{Binding Minutes}" Style="{StaticResource TdNum}" />
+                            <Label Grid.Column="5" Text="{Binding Total, StringFormat='{0:N2}'}" Style="{StaticResource TdNum}" />
+                        </Grid>
+                        <BoxView Style="{StaticResource RowSeparator}" />
+                    </VerticalStackLayout>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.EmptyView>
+                <Label Text="Немає даних." Style="{StaticResource Muted}" Margin="8" />
+            </CollectionView.EmptyView>
+        </CollectionView>
+
+        <HorizontalStackLayout Grid.Row="4" Spacing="8">
+            <Button Text="Оновити" Command="{Binding LoadCommand}" Style="{StaticResource SecondaryButton}" />
+            <Button Text="Перестворити БД з початковими даними" Command="{Binding RecreateDatabaseCommand}"
+                    Style="{StaticResource DangerButton}" />
+        </HorizontalStackLayout>
+    </Grid>
+</ContentPage>

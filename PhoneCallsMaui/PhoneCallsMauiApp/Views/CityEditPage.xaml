@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PhoneCallsMauiApp.ViewModels"
+             x:Class="PhoneCallsMauiApp.Views.CityEditPage"
+             x:DataType="vm:CityEditViewModel"
+             Title="{Binding Title}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24,16" WidthRequest="420" HorizontalOptions="Start">
+            <Label Text="{Binding Summary}" IsVisible="{Binding Summary, Converter={StaticResource HasText}}"
+                   Style="{StaticResource FieldError}" FontSize="14" />
+
+            <Label Text="Назва міста *" Style="{StaticResource FieldLabel}" />
+            <Entry Text="{Binding Item.CityName}" MaxLength="50" ReturnCommand="{Binding SaveCommand}" />
+            <Label Text="{Binding Errors[CityName]}" IsVisible="{Binding Errors[CityName], Converter={StaticResource HasText}}" Style="{StaticResource FieldError}" />
+
+            <Label Text="Телефонний код *" Style="{StaticResource FieldLabel}" />
+            <Entry Text="{Binding Item.PhoneCode}" MaxLength="6" Keyboard="Numeric" Placeholder="3–6 цифр, напр. 044"
+                   ReturnCommand="{Binding SaveCommand}" />
+            <Label Text="{Binding Errors[PhoneCode]}" IsVisible="{Binding Errors[PhoneCode], Converter={StaticResource HasText}}" Style="{StaticResource FieldError}" />
+
+            <Label Text="Тариф за 1 хв, грн *" Style="{StaticResource FieldLabel}" />
+            <Entry Text="{Binding TariffText}" Keyboard="Numeric" Placeholder="напр. 1,25" ReturnCommand="{Binding SaveCommand}" />
+            <Label Text="{Binding Errors[TariffPerMinute]}" IsVisible="{Binding Errors[TariffPerMinute], Converter={StaticResource HasText}}" Style="{StaticResource FieldError}" />
+
+            <Label Text="* — обов'язкові поля" Style="{StaticResource Muted}" Margin="0,12,0,0" />
+
+            <HorizontalStackLayout Spacing="8" Margin="0,16,0,0">
+                <Button Text="Зберегти" Command="{Binding SaveCommand}" />
+                <Button Text="Скасувати" Command="{Binding CancelCommand}" Style="{StaticResource SecondaryButton}" MinimumHeightRequest="44" />
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HeightRequest="24" />
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
