@@ -1,0 +1,122 @@
+@page "/cities/create"
+@page "/cities/{Id:int}/edit"
+@inject IDbContextFactory<PhoneCallsContext> DbFactory
+@inject NavigationManager Nav
+@inject Notifier Notifier
+
+<PageTitle>@Title — Телефонні розмови</PageTitle>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="cities">Міста й тарифи</a></li>
+        <li class="breadcrumb-item active">@Title</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-3">@Title</h1>
+
+@if (_notFound)
+{
+    <div class="alert alert-warning">Місто не знайдено. <a href="cities">До списку</a></div>
+}
+else if (_model is null)
+{
+    <p class="text-muted">Завантаження…</p>
+}
+else
+{
+    <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="city" style="max-width: 36rem">
+        <DataAnnotationsValidator />
+        <ServerValidator @ref="_serverValidator" />
+        <ValidationSummary class="alert alert-danger py-2" />
+
+        <div class="mb-3">
+            <label class="form-label" for="name">Назва міста *</label>
+            <InputText id="name" class="form-control" @bind-Value="_model.CityName" />
+            <ValidationMessage For="() => _model.CityName" />
+        </div>
+        <div class="row g-3">
+            <div class="col-sm-6">
+                <label class="form-label" for="code">Телефонний код *</label>
+                <InputText id="code" class="form-control" placeholder="044" @bind-Value="_model.PhoneCode" />
+                <ValidationMessage For="() => _model.PhoneCode" />
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label" for="tariff">Тариф, грн/хв *</label>
+                <InputNumber id="tariff" class="form-control" step="any"
+                             ParsingErrorMessage="Тариф має бути числом, напр. 1.25" @bind-Value="_model.TariffPerMinute" />
+                <ValidationMessage For="() => _model.TariffPerMinute" />
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary" disabled="@_saving">Зберегти</button>
+            <a class="btn btn-outline-secondary" href="@(Id is null ? "cities" : $"cities/{Id}")">Скасувати</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    /// <summary>null — створення нового міста, інакше — редагування.</summary>
+    [Parameter] public int? Id { get; set; }
+
+    private City? _model;
+    private ServerValidator? _serverValidator;
+    private bool _notFound;
+    private bool _saving;
+
+    private string Title => Id is null ? "Нове місто" : "Редагування міста";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id is null)
+        {
+            _model = new City();
+            return;
+        }
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        _model = await db.Cities.AsNoTracking().FirstOrDefaultAsync(c => c.CityId == Id);
+        _notFound = _model is null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_model is null) return;
+        _saving = true;
+        try
+        {
+            _model.CityName = _model.CityName.Trim();
+            _model.PhoneCode = _model.PhoneCode.Trim();
+
+            await using var db = await DbFactory.CreateDbContextAsync();
+            var errors = await new DataRules(db).CheckCityAsync(_model);
+            if (errors.Count > 0)
+            {
+                _serverValidator!.DisplayErrors(errors);
+                return;
+            }
+
+            if (Id is null) db.Cities.Add(_model);
+            else db.Cities.Update(_model);
+
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                Notifier.Error("Місто вже видалено іншим користувачем.");
+                Nav.NavigateTo("cities");
+                return;
+            }
+
+            Notifier.Success(Id is null ? $"Місто «{_model.CityName}» додано." : $"Зміни міста «{_model.CityName}» збережено.");
+            Nav.NavigateTo($"cities/{_model.CityId}");
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

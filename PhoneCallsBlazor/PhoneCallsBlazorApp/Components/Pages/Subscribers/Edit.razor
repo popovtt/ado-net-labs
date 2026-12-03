@@ -1,0 +1,155 @@
+@page "/subscribers/create"
+@page "/subscribers/{Id:int}/edit"
+@inject IDbContextFactory<PhoneCallsContext> DbFactory
+@inject NavigationManager Nav
+@inject Notifier Notifier
+
+<PageTitle>@Title — Телефонні розмови</PageTitle>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="subscribers">Абоненти</a></li>
+        <li class="breadcrumb-item active">@Title</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-3">@Title</h1>
+
+@if (_notFound)
+{
+    <div class="alert alert-warning">Абонента не знайдено. <a href="subscribers">До списку</a></div>
+}
+else if (_model is null)
+{
+    <p class="text-muted">Завантаження…</p>
+}
+else
+{
+    <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="subscriber" style="max-width: 48rem">
+        <DataAnnotationsValidator />
+        <ServerValidator @ref="_serverValidator" />
+        <ValidationSummary class="alert alert-danger py-2" />
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label" for="last">Прізвище *</label>
+                <InputText id="last" class="form-control" @bind-Value="_model.LastName" />
+                <ValidationMessage For="() => _model.LastName" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="first">Ім'я *</label>
+                <InputText id="first" class="form-control" @bind-Value="_model.FirstName" />
+                <ValidationMessage For="() => _model.FirstName" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="middle">По батькові</label>
+                <InputText id="middle" class="form-control" @bind-Value="_model.MiddleName" />
+                <ValidationMessage For="() => _model.MiddleName" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label" for="phone">Телефонний номер *</label>
+                <InputText id="phone" class="form-control" placeholder="41-23-45" @bind-Value="_model.PhoneNumber" />
+                <ValidationMessage For="() => _model.PhoneNumber" />
+            </div>
+            <div class="col-md-8"></div>
+
+            <div class="col-md-6">
+                <label class="form-label" for="street">Вулиця *</label>
+                <InputText id="street" class="form-control" placeholder="вул. Київська" @bind-Value="_model.Street" />
+                <ValidationMessage For="() => _model.Street" />
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="house">Будинок *</label>
+                <InputText id="house" class="form-control" @bind-Value="_model.House" />
+                <ValidationMessage For="() => _model.House" />
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="apt">Квартира</label>
+                <InputText id="apt" class="form-control" @bind-Value="_model.Apartment" />
+                <ValidationMessage For="() => _model.Apartment" />
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary" disabled="@_saving">Зберегти</button>
+            <a class="btn btn-outline-secondary" href="@(Id is null ? "subscribers" : $"subscribers/{Id}")">Скасувати</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    /// <summary>null — створення нового абонента, інакше — редагування.</summary>
+    [Parameter] public int? Id { get; set; }
+
+    private Subscriber? _model;
+    private ServerValidator? _serverValidator;
+    private bool _notFound;
+    private bool _saving;
+
+    private string Title => Id is null ? "Новий абонент" : "Редагування абонента";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id is null)
+        {
+            _model = new Subscriber();
+            return;
+        }
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        _model = await db.Subscribers.AsNoTracking().FirstOrDefaultAsync(s => s.SubscriberId == Id);
+        _notFound = _model is null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_model is null) return;
+        _saving = true;
+        try
+        {
+            Normalize(_model);
+
+            await using var db = await DbFactory.CreateDbContextAsync();
+            var errors = await new DataRules(db).CheckSubscriberAsync(_model);
+            if (errors.Count > 0)
+            {
+                _serverValidator!.DisplayErrors(errors);
+                return;
+            }
+
+            if (Id is null) db.Subscribers.Add(_model);
+            else db.Subscribers.Update(_model);
+
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                Notifier.Error("Абонента вже видалено іншим користувачем.");
+                Nav.NavigateTo("subscribers");
+                return;
+            }
+
+            Notifier.Success(Id is null ? $"Абонента «{_model.FullName}» додано." : $"Зміни абонента «{_model.FullName}» збережено.");
+            Nav.NavigateTo($"subscribers/{_model.SubscriberId}");
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    /// <summary>Прибирає зайві пробіли; порожні необов'язкові поля зберігаються як NULL.</summary>
+    private static void Normalize(Subscriber s)
+    {
+        s.LastName = s.LastName.Trim();
+        s.FirstName = s.FirstName.Trim();
+        s.MiddleName = string.IsNullOrWhiteSpace(s.MiddleName) ? null : s.MiddleName.Trim();
+        s.PhoneNumber = s.PhoneNumber.Trim();
+        s.Street = s.Street.Trim();
+        s.House = s.House.Trim();
+        s.Apartment = string.IsNullOrWhiteSpace(s.Apartment) ? null : s.Apartment.Trim();
+    }
+}

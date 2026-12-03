@@ -1,0 +1,98 @@
+@page "/subscribers/{Id:int}"
+@inject IDbContextFactory<PhoneCallsContext> DbFactory
+
+<PageTitle>Абонент — Телефонні розмови</PageTitle>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="subscribers">Абоненти</a></li>
+        <li class="breadcrumb-item active">@(_subscriber?.FullName ?? "Абонент")</li>
+    </ol>
+</nav>
+
+@if (_notFound)
+{
+    <div class="alert alert-warning">Абонента не знайдено. <a href="subscribers">До списку</a></div>
+}
+else if (_subscriber is null)
+{
+    <p class="text-muted">Завантаження…</p>
+}
+else
+{
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">@_subscriber.FullName</h1>
+        <a class="btn btn-outline-primary" href="subscribers/@Id/edit">Змінити</a>
+    </div>
+
+    <dl class="row mb-4">
+        <dt class="col-sm-3">Телефонний номер</dt>
+        <dd class="col-sm-9">@_subscriber.PhoneNumber</dd>
+        <dt class="col-sm-3">Домашня адреса</dt>
+        <dd class="col-sm-9">@_subscriber.Address</dd>
+    </dl>
+
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
+        <h2 class="h5 mb-0">Розмови</h2>
+        <a class="btn btn-sm btn-primary" href="calls?subscriberId=@Id">Керувати розмовами абонента →</a>
+    </div>
+
+    @if (_subscriber.Calls.Count == 0)
+    {
+        <p class="text-muted">У абонента ще немає розмов.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Дата й час</th>
+                        <th>Місто</th>
+                        <th class="text-end">Хвилин</th>
+                        <th class="text-end">Тариф, грн/хв</th>
+                        <th class="text-end">Вартість, грн</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in _subscriber.Calls)
+                    {
+                        <tr>
+                            <td>@c.CallDate.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td><a href="cities/@c.CityId">@c.City.Label</a></td>
+                            <td class="text-end">@c.DurationMin</td>
+                            <td class="text-end">@c.City.TariffPerMinute.ToString("N2")</td>
+                            <td class="text-end">@c.Cost.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="fw-semibold">
+                    <tr>
+                        <td colspan="2">Разом: @_subscriber.Calls.Count розм., @_subscriber.Calls.Select(c => c.CityId).Distinct().Count() різн. міст</td>
+                        <td class="text-end">@_subscriber.Calls.Sum(c => c.DurationMin)</td>
+                        <td></td>
+                        <td class="text-end">@_subscriber.Calls.Sum(c => c.Cost).ToString("N2")</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Subscriber? _subscriber;
+    private bool _notFound;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        _subscriber = await db.Subscribers
+            .AsNoTracking()
+            .Include(s => s.Calls.OrderByDescending(c => c.CallDate))
+            .ThenInclude(c => c.City)
+            .FirstOrDefaultAsync(s => s.SubscriberId == Id);
+        _notFound = _subscriber is null;
+    }
+}

@@ -1,0 +1,100 @@
+﻿@page "/"
+@inject IDbContextFactory<PhoneCallsContext> DbFactory
+
+<PageTitle>Головна — Телефонні розмови</PageTitle>
+
+<h1 class="h3 mb-4">Телефонні розмови</h1>
+
+@if (_report is null)
+{
+    <p class="text-muted">Завантаження…</p>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <a class="card text-decoration-none h-100" href="subscribers">
+                <div class="card-body"><div class="text-muted small">Абонентів</div><div class="fs-3 fw-semibold">@_report.Count</div></div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <a class="card text-decoration-none h-100" href="cities">
+                <div class="card-body"><div class="text-muted small">Міст</div><div class="fs-3 fw-semibold">@_citiesCount</div></div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <a class="card text-decoration-none h-100" href="calls">
+                <div class="card-body"><div class="text-muted small">Розмов</div><div class="fs-3 fw-semibold">@_report.Sum(r => r.Calls)</div></div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card h-100">
+                <div class="card-body"><div class="text-muted small">Загальна вартість</div><div class="fs-3 fw-semibold">@_report.Sum(r => r.Total).ToString("N2") грн</div></div>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="h5">Підсумки по абонентах</h2>
+    <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="multiCity" @bind="_onlyMultiCity" />
+        <label class="form-check-label" for="multiCity">
+            Лише абоненти, які дзвонили щонайменше у два різні міста (у таблиці виділені зеленим)
+        </label>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Абонент</th>
+                    <th>Телефон</th>
+                    <th class="text-end">Розмов</th>
+                    <th class="text-end">Різних міст</th>
+                    <th class="text-end">Хвилин</th>
+                    <th class="text-end">Сума, грн</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in _report.Where(r => !_onlyMultiCity || r.Cities >= 2))
+                {
+                    <tr class="@(r.Cities >= 2 ? "table-success" : "")">
+                        <td><a href="subscribers/@r.SubscriberId">@r.Subscriber</a></td>
+                        <td>@r.Phone</td>
+                        <td class="text-end">@r.Calls</td>
+                        <td class="text-end">@r.Cities</td>
+                        <td class="text-end">@r.Minutes</td>
+                        <td class="text-end">@r.Total.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<ReportRow>? _report;
+    private int _citiesCount;
+    private bool _onlyMultiCity;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        var report = await db.Subscribers
+            .AsNoTracking()
+            .Select(s => new ReportRow
+            {
+                SubscriberId = s.SubscriberId,
+                Subscriber = s.LastName + " " + s.FirstName + (s.MiddleName != null ? " " + s.MiddleName : ""),
+                Phone = s.PhoneNumber,
+                Calls = s.Calls.Count(),
+                Cities = s.Calls.Select(c => c.CityId).Distinct().Count(),
+                Minutes = s.Calls.Sum(c => c.DurationMin),
+                Total = s.Calls.Sum(c => c.DurationMin * c.City.TariffPerMinute),
+            })
+            .ToListAsync();
+
+        _citiesCount = await db.Cities.CountAsync();
+        _report = report.OrderByDescending(r => r.Total).ThenBy(r => r.Subscriber).ToList();
+    }
+}
