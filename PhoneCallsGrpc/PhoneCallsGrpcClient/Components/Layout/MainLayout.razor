@@ -1,0 +1,44 @@
+﻿@inherits LayoutComponentBase
+
+<header>
+    <nav class="navbar navbar-expand-md navbar-dark bg-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="">📞 Телефонні розмови <span class="badge text-bg-info align-middle small">gRPC</span></a>
+            <button class="navbar-toggler" type="button" aria-label="Меню" @onclick="() => _menuOpen = !_menuOpen">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="navbar-collapse collapse @(_menuOpen ? "show" : "")" @onclick="() => _menuOpen = false">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><NavLink class="nav-link" href="" Match="NavLinkMatch.All">Головна</NavLink></li>
+                    <li class="nav-item"><NavLink class="nav-link" href="subscribers">Абоненти</NavLink></li>
+                    <li class="nav-item"><NavLink class="nav-link" href="cities">Міста й тарифи</NavLink></li>
+                    <li class="nav-item"><NavLink class="nav-link" href="calls">Розмови</NavLink></li>
+                </ul>
+                <ServerStatus />
+            </div>
+        </div>
+    </nav>
+</header>
+
+<div class="container">
+    <main class="pb-3">
+        <Alerts />
+        @Body
+    </main>
+</div>
+
+<footer class="border-top text-muted py-3 mt-4">
+    <div class="container small">
+        Лабораторна робота №6 — gRPC-сервіс (ASP.NET Core + EF Core) і Blazor-клієнт. Варіант №2 «Телефонні розмови»
+    </div>
+</footer>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Сталася неочікувана помилка.
+    <a href="." class="reload">Перезавантажити</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+@code {
+    private bool _menuOpen;
+}

@@ -1,0 +1,86 @@
+﻿@page "/"
+@inherits GrpcPage
+@inject ReportService.ReportServiceClient Reports
+
+<PageTitle>Головна — Телефонні розмови (gRPC)</PageTitle>
+
+<h1 class="h3 mb-4">Телефонні розмови</h1>
+
+@if (_summary is null)
+{
+    <p class="text-muted">@(_failed ? "Не вдалося отримати дані з gRPC-сервера." : "Завантаження…")</p>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <a class="card text-decoration-none h-100" href="subscribers">
+                <div class="card-body"><div class="text-muted small">Абонентів</div><div class="fs-3 fw-semibold">@_summary.SubscribersCount</div></div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <a class="card text-decoration-none h-100" href="cities">
+                <div class="card-body"><div class="text-muted small">Міст</div><div class="fs-3 fw-semibold">@_summary.CitiesCount</div></div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <a class="card text-decoration-none h-100" href="calls">
+                <div class="card-body"><div class="text-muted small">Розмов</div><div class="fs-3 fw-semibold">@_summary.CallsCount</div></div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card h-100">
+                <div class="card-body"><div class="text-muted small">Загальна вартість</div><div class="fs-3 fw-semibold">@(((decimal)_summary.TotalCost).ToString("N2")) грн</div></div>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="h5">Підсумки по абонентах</h2>
+    <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="multiCity" @bind="_onlyMultiCity" />
+        <label class="form-check-label" for="multiCity">
+            Лише абоненти, які дзвонили щонайменше у два різні міста (у таблиці виділені зеленим)
+        </label>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Абонент</th>
+                    <th>Телефон</th>
+                    <th class="text-end">Розмов</th>
+                    <th class="text-end">Різних міст</th>
+                    <th class="text-end">Хвилин</th>
+                    <th class="text-end">Сума, грн</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in _summary.Rows.Where(r => !_onlyMultiCity || r.Cities >= 2))
+                {
+                    <tr class="@(r.Cities >= 2 ? "table-success" : "")">
+                        <td><a href="subscribers/@r.SubscriberId">@r.Subscriber</a></td>
+                        <td>@r.Phone</td>
+                        <td class="text-end">@r.Calls</td>
+                        <td class="text-end">@r.Cities</td>
+                        <td class="text-end">@r.Minutes</td>
+                        <td class="text-end">@(((decimal)r.Total).ToString("N2"))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private Summary? _summary;
+    private bool _onlyMultiCity;
+    private bool _failed;
+
+    protected override async Task OnInitializedAsync() =>
+        _failed = !await RunAsync(LoadAsync);
+
+    protected override Task OnServerChangedAsync(ChangeEvent change) => LoadAsync();
+
+    private async Task LoadAsync() => _summary = await Reports.GetSummaryAsync(new());
+}

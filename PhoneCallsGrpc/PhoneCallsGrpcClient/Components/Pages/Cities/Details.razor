@@ -1,0 +1,109 @@
+@page "/cities/{Id:int}"
+@inherits GrpcPage
+@inject CityService.CityServiceClient Cities
+@inject CallService.CallServiceClient Calls
+
+<PageTitle>Місто — Телефонні розмови (gRPC)</PageTitle>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="cities">Міста й тарифи</a></li>
+        <li class="breadcrumb-item active">@(_city?.CityName ?? "Місто")</li>
+    </ol>
+</nav>
+
+@if (_notFound)
+{
+    <div class="alert alert-warning">Місто не знайдено. <a href="cities">До списку</a></div>
+}
+else if (_city is null || _calls is null)
+{
+    <p class="text-muted">Завантаження…</p>
+}
+else
+{
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">@_city.CityName</h1>
+        <a class="btn btn-outline-primary" href="cities/@Id/edit">Змінити</a>
+    </div>
+
+    <dl class="row mb-4">
+        <dt class="col-sm-3">Телефонний код</dt>
+        <dd class="col-sm-9">@_city.PhoneCode</dd>
+        <dt class="col-sm-3">Тариф за 1 хв</dt>
+        <dd class="col-sm-9">@(((decimal)_city.TariffPerMinute).ToString("N2")) грн</dd>
+    </dl>
+
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
+        <h2 class="h5 mb-0">Розмови з містом</h2>
+        <a class="btn btn-sm btn-primary" href="calls?cityId=@Id">Керувати розмовами з містом →</a>
+    </div>
+
+    @if (_calls.Items.Count == 0)
+    {
+        <p class="text-muted">З цим містом ще не було розмов.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Дата й час</th>
+                        <th>Абонент</th>
+                        <th class="text-end">Хвилин</th>
+                        <th class="text-end">Вартість, грн</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in _calls.Items)
+                    {
+                        <tr>
+                            <td>@c.LocalDate.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td><a href="subscribers/@c.SubscriberId">@c.SubscriberName (@c.SubscriberPhone)</a></td>
+                            <td class="text-end">@c.DurationMin</td>
+                            <td class="text-end">@(((decimal)c.Cost).ToString("N2"))</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="fw-semibold">
+                    <tr>
+                        <td colspan="2">Разом: @_calls.Items.Count розм.</td>
+                        <td class="text-end">@_calls.TotalMinutes</td>
+                        <td class="text-end">@(((decimal)_calls.TotalCost).ToString("N2"))</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private City? _city;
+    private CallList? _calls;
+    private bool _notFound;
+
+    protected override Task OnParametersSetAsync() => LoadOrNotFoundAsync();
+
+    protected override Task OnServerChangedAsync(ChangeEvent change) => LoadOrNotFoundAsync();
+
+    private async Task LoadOrNotFoundAsync()
+    {
+        try
+        {
+            _city = await Cities.GetAsync(new IdRequest { Id = Id });
+            _calls = await Calls.ListAsync(new ListCallsRequest { CityId = Id });
+            _notFound = false;
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+        {
+            _notFound = true;
+        }
+        catch (RpcException ex)
+        {
+            Notifier.Error(ex.Describe());
+        }
+    }
+}

@@ -1,0 +1,113 @@
+@page "/cities/create"
+@page "/cities/{Id:int}/edit"
+@inherits GrpcPage
+@inject CityService.CityServiceClient Cities
+@inject NavigationManager Nav
+
+<PageTitle>@Title — Телефонні розмови (gRPC)</PageTitle>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="cities">Міста й тарифи</a></li>
+        <li class="breadcrumb-item active">@Title</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-3">@Title</h1>
+
+@if (_notFound)
+{
+    <div class="alert alert-warning">Місто не знайдено. <a href="cities">До списку</a></div>
+}
+else if (_model is null)
+{
+    <p class="text-muted">Завантаження…</p>
+}
+else
+{
+    <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="city" style="max-width: 36rem">
+        <ServerValidator @ref="_serverValidator" />
+        <ValidationSummary class="alert alert-danger py-2" />
+
+        <div class="mb-3">
+            <label class="form-label" for="name">Назва міста *</label>
+            <InputText id="name" class="form-control" @bind-Value="_model.CityName" />
+            <ValidationMessage For="() => _model.CityName" />
+        </div>
+        <div class="row g-3">
+            <div class="col-sm-6">
+                <label class="form-label" for="code">Телефонний код *</label>
+                <InputText id="code" class="form-control" placeholder="044" @bind-Value="_model.PhoneCode" />
+                <ValidationMessage For="() => _model.PhoneCode" />
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label" for="tariff">Тариф, грн/хв *</label>
+                <InputNumber id="tariff" class="form-control" step="any"
+                             ParsingErrorMessage="Тариф має бути числом, напр. 1.25" @bind-Value="_model.TariffPerMinute" />
+                <ValidationMessage For="() => _model.TariffPerMinute" />
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary" disabled="@_saving">Зберегти</button>
+            <a class="btn btn-outline-secondary" href="@(Id is null ? "cities" : $"cities/{Id}")">Скасувати</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    /// <summary>null — створення нового міста, інакше — редагування.</summary>
+    [Parameter] public int? Id { get; set; }
+
+    private CityForm? _model;
+    private ServerValidator? _serverValidator;
+    private bool _notFound;
+    private bool _saving;
+
+    private string Title => Id is null ? "Нове місто" : "Редагування міста";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id is null)
+        {
+            _model = new CityForm();
+            return;
+        }
+
+        try
+        {
+            _model = CityForm.From(await Cities.GetAsync(new IdRequest { Id = Id.Value }));
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+        {
+            _notFound = true;
+        }
+        catch (RpcException ex)
+        {
+            Notifier.Error(ex.Describe());
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_model is null) return;
+        _saving = true;
+        try
+        {
+            City? saved = null;
+            var ok = await RunAsync(async () =>
+                saved = Id is null
+                    ? await Cities.CreateAsync(_model.ToProto())
+                    : await Cities.UpdateAsync(_model.ToProto()),
+                _serverValidator);
+            if (!ok || saved is null) return;
+
+            Notifier.Success(Id is null ? $"Місто «{saved.CityName}» додано." : $"Зміни міста «{saved.CityName}» збережено.");
+            Nav.NavigateTo($"cities/{saved.Id}");
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

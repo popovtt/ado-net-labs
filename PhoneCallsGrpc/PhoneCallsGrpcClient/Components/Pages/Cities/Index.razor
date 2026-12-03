@@ -1,0 +1,75 @@
+@page "/cities"
+@inherits GrpcPage
+@inject CityService.CityServiceClient Cities
+
+<PageTitle>Міста й тарифи — Телефонні розмови (gRPC)</PageTitle>
+
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Міста й тарифи</h1>
+    <a class="btn btn-primary" href="cities/create">+ Додати місто</a>
+</div>
+
+@if (_items is null)
+{
+    <p class="text-muted">Завантаження…</p>
+}
+else if (_items.Count == 0)
+{
+    <p class="text-muted">Міст ще немає.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Місто</th>
+                    <th>Телефонний код</th>
+                    <th class="text-end">Тариф, грн/хв</th>
+                    <th class="text-end">Розмов</th>
+                    <th class="text-end">Хвилин</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in _items)
+                {
+                    <tr>
+                        <td><a href="cities/@c.Id">@c.CityName</a></td>
+                        <td>@c.PhoneCode</td>
+                        <td class="text-end">@(((decimal)c.TariffPerMinute).ToString("N2"))</td>
+                        <td class="text-end">@c.CallsCount</td>
+                        <td class="text-end">@c.Minutes</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary" href="cities/@c.Id/edit">Змінити</a>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => _toDelete = c">Видалити</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<ConfirmDelete TItem="City" @bind-Item="_toDelete"
+               Describe="@(c => $"місто {c.Label}")"
+               OnConfirm="DeleteAsync" />
+
+@code {
+    private List<City>? _items;
+    private City? _toDelete;
+
+    protected override Task OnInitializedAsync() => RunAsync(LoadAsync);
+
+    protected override Task OnServerChangedAsync(ChangeEvent change) =>
+        change.Entity is EntityKind.City or EntityKind.Call ? LoadAsync() : Task.CompletedTask;
+
+    private async Task LoadAsync() => _items = (await Cities.ListAsync(new())).Items.ToList();
+
+    private async Task DeleteAsync(City c)
+    {
+        if (await RunAsync(async () => await Cities.DeleteAsync(new IdRequest { Id = c.Id })))
+            Notifier.Success($"Місто «{c.CityName}» видалено.");
+        await RunAsync(LoadAsync);
+    }
+}

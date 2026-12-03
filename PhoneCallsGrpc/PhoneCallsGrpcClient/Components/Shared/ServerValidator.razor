@@ -1,0 +1,51 @@
+@* Показує в EditForm помилки бізнес-правил (DataRules), отримані після перевірки в БД,
+   поруч із помилками атрибутів валідації. Помилки поля зникають, щойно користувач його змінить. *@
+@implements IDisposable
+
+@code {
+    [CascadingParameter] private EditContext? CurrentEditContext { get; set; }
+
+    private EditContext? _context;
+    private ValidationMessageStore? _store;
+
+    protected override void OnParametersSet()
+    {
+        if (CurrentEditContext is null)
+            throw new InvalidOperationException($"{nameof(ServerValidator)} має бути всередині EditForm.");
+        if (ReferenceEquals(CurrentEditContext, _context)) return;
+
+        Unsubscribe();
+        _context = CurrentEditContext;
+        _store = new ValidationMessageStore(_context);
+        _context.OnValidationRequested += OnValidationRequested;
+        _context.OnFieldChanged += OnFieldChanged;
+    }
+
+    /// <summary>Додає помилки: ключ — ім'я властивості моделі, "" — помилка всієї форми.</summary>
+    public void DisplayErrors(Dictionary<string, List<string>> errors)
+    {
+        if (_context is null || _store is null) return;
+        foreach (var (field, messages) in errors)
+            _store.Add(_context.Field(field), messages);
+        _context.NotifyValidationStateChanged();
+    }
+
+    public void ClearErrors()
+    {
+        _store?.Clear();
+        _context?.NotifyValidationStateChanged();
+    }
+
+    private void OnValidationRequested(object? sender, ValidationRequestedEventArgs e) => _store?.Clear();
+
+    private void OnFieldChanged(object? sender, FieldChangedEventArgs e) => _store?.Clear(e.FieldIdentifier);
+
+    private void Unsubscribe()
+    {
+        if (_context is null) return;
+        _context.OnValidationRequested -= OnValidationRequested;
+        _context.OnFieldChanged -= OnFieldChanged;
+    }
+
+    public void Dispose() => Unsubscribe();
+}

@@ -1,0 +1,136 @@
+@page "/subscribers/create"
+@page "/subscribers/{Id:int}/edit"
+@inherits GrpcPage
+@inject SubscriberService.SubscriberServiceClient Subscribers
+@inject NavigationManager Nav
+
+<PageTitle>@Title — Телефонні розмови (gRPC)</PageTitle>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="subscribers">Абоненти</a></li>
+        <li class="breadcrumb-item active">@Title</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-3">@Title</h1>
+
+@if (_notFound)
+{
+    <div class="alert alert-warning">Абонента не знайдено. <a href="subscribers">До списку</a></div>
+}
+else if (_model is null)
+{
+    <p class="text-muted">Завантаження…</p>
+}
+else
+{
+    @* Перевірку виконує gRPC-сервер; його помилки (google.rpc.BadRequest) показуються біля полів *@
+    <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="subscriber" style="max-width: 48rem">
+        <ServerValidator @ref="_serverValidator" />
+        <ValidationSummary class="alert alert-danger py-2" />
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label" for="last">Прізвище *</label>
+                <InputText id="last" class="form-control" @bind-Value="_model.LastName" />
+                <ValidationMessage For="() => _model.LastName" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="first">Ім'я *</label>
+                <InputText id="first" class="form-control" @bind-Value="_model.FirstName" />
+                <ValidationMessage For="() => _model.FirstName" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="middle">По батькові</label>
+                <InputText id="middle" class="form-control" @bind-Value="_model.MiddleName" />
+                <ValidationMessage For="() => _model.MiddleName" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label" for="phone">Телефонний номер *</label>
+                <InputText id="phone" class="form-control" placeholder="41-23-45" @bind-Value="_model.PhoneNumber" />
+                <ValidationMessage For="() => _model.PhoneNumber" />
+            </div>
+            <div class="col-md-8"></div>
+
+            <div class="col-md-6">
+                <label class="form-label" for="street">Вулиця *</label>
+                <InputText id="street" class="form-control" placeholder="вул. Київська" @bind-Value="_model.Street" />
+                <ValidationMessage For="() => _model.Street" />
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="house">Будинок *</label>
+                <InputText id="house" class="form-control" @bind-Value="_model.House" />
+                <ValidationMessage For="() => _model.House" />
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="apt">Квартира</label>
+                <InputText id="apt" class="form-control" @bind-Value="_model.Apartment" />
+                <ValidationMessage For="() => _model.Apartment" />
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary" disabled="@_saving">Зберегти</button>
+            <a class="btn btn-outline-secondary" href="@(Id is null ? "subscribers" : $"subscribers/{Id}")">Скасувати</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    /// <summary>null — створення нового абонента, інакше — редагування.</summary>
+    [Parameter] public int? Id { get; set; }
+
+    private SubscriberForm? _model;
+    private ServerValidator? _serverValidator;
+    private bool _notFound;
+    private bool _saving;
+
+    private string Title => Id is null ? "Новий абонент" : "Редагування абонента";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id is null)
+        {
+            _model = new SubscriberForm();
+            return;
+        }
+
+        try
+        {
+            _model = SubscriberForm.From(await Subscribers.GetAsync(new IdRequest { Id = Id.Value }));
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+        {
+            _notFound = true;
+        }
+        catch (RpcException ex)
+        {
+            Notifier.Error(ex.Describe());
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_model is null) return;
+        _saving = true;
+        try
+        {
+            Subscriber? saved = null;
+            var ok = await RunAsync(async () =>
+                saved = Id is null
+                    ? await Subscribers.CreateAsync(_model.ToProto())
+                    : await Subscribers.UpdateAsync(_model.ToProto()),
+                _serverValidator);
+            if (!ok || saved is null) return;
+
+            Notifier.Success(Id is null ? $"Абонента «{saved.FullName}» додано." : $"Зміни абонента «{saved.FullName}» збережено.");
+            Nav.NavigateTo($"subscribers/{saved.Id}");
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

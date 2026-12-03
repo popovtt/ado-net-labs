@@ -1,0 +1,164 @@
+// Контракт gRPC-сервісу «Телефонні розмови» (ЛР №6).
+// Один файл використовують і сервер (генерує базові класи сервісів), і клієнт (генерує клієнтські класи).
+syntax = "proto3";
+
+option csharp_namespace = "PhoneCalls.Grpc";
+
+package phonecalls;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// ---------------------------------------------------------------- Абоненти
+
+service SubscriberService {
+  rpc List (ListSubscribersRequest) returns (SubscriberList);
+  rpc Get (IdRequest) returns (Subscriber);          // NOT_FOUND, якщо немає
+  rpc Create (Subscriber) returns (Subscriber);      // INVALID_ARGUMENT + BadRequest з помилками полів
+  rpc Update (Subscriber) returns (Subscriber);      // NOT_FOUND, INVALID_ARGUMENT
+  rpc Delete (IdRequest) returns (google.protobuf.Empty); // NOT_FOUND, FAILED_PRECONDITION (є розмови)
+}
+
+message Subscriber {
+  int32 id = 1;            // 0 — новий абонент
+  string last_name = 2;
+  string first_name = 3;
+  string middle_name = 4;  // "" — не вказано
+  string phone_number = 5;
+  string street = 6;
+  string house = 7;
+  string apartment = 8;    // "" — не вказано
+  int32 calls_count = 9;   // лише у відповідях: кількість розмов
+}
+
+message ListSubscribersRequest {
+  string search = 1;       // пошук за ПІБ, телефоном, вулицею; "" — усі
+}
+
+message SubscriberList {
+  repeated Subscriber items = 1;
+}
+
+// ---------------------------------------------------------------- Міста
+
+service CityService {
+  rpc List (google.protobuf.Empty) returns (CityList);
+  rpc Get (IdRequest) returns (City);
+  rpc Create (City) returns (City);
+  rpc Update (City) returns (City);
+  rpc Delete (IdRequest) returns (google.protobuf.Empty);
+}
+
+message City {
+  int32 id = 1;
+  string city_name = 2;
+  string phone_code = 3;
+  DecimalValue tariff_per_minute = 4;  // грн за 1 хв
+  int32 calls_count = 5;               // лише у відповідях
+  int32 minutes = 6;                   // лише у відповідях: сумарна тривалість розмов
+}
+
+message CityList {
+  repeated City items = 1;
+}
+
+// ---------------------------------------------------------------- Розмови
+
+service CallService {
+  rpc List (ListCallsRequest) returns (CallList);
+  rpc Get (IdRequest) returns (Call);
+  rpc Create (Call) returns (Call);
+  rpc Update (Call) returns (Call);
+  rpc Delete (IdRequest) returns (google.protobuf.Empty);
+}
+
+message Call {
+  int32 id = 1;
+  int32 subscriber_id = 2;
+  int32 city_id = 3;
+  google.protobuf.Timestamp call_date = 4;
+  int32 duration_min = 5;
+
+  // Лише у відповідях: дані зв'язаних записів і обчислена вартість (у БД вона не зберігається — 3НФ)
+  string subscriber_name = 10;
+  string subscriber_phone = 11;
+  string city_name = 12;
+  string phone_code = 13;
+  DecimalValue tariff_per_minute = 14;
+  DecimalValue cost = 15;
+}
+
+message ListCallsRequest {
+  optional int32 subscriber_id = 1;  // не задано — усі абоненти
+  optional int32 city_id = 2;        // не задано — усі міста
+}
+
+message CallList {
+  repeated Call items = 1;
+  int32 total_minutes = 2;
+  DecimalValue total_cost = 3;
+}
+
+// ---------------------------------------------------------------- Звіт і сповіщення
+
+service ReportService {
+  // Статистика й підсумки по абонентах (головна сторінка)
+  rpc GetSummary (google.protobuf.Empty) returns (Summary);
+
+  // Server streaming: потік подій про зміни даних. Клієнт тримає його відкритим
+  // і оновлює сторінки, щойно хтось інший додав, змінив чи видалив запис.
+  rpc WatchChanges (google.protobuf.Empty) returns (stream ChangeEvent);
+}
+
+message Summary {
+  int32 subscribers_count = 1;
+  int32 cities_count = 2;
+  int32 calls_count = 3;
+  DecimalValue total_cost = 4;
+  repeated ReportRow rows = 5;
+}
+
+message ReportRow {
+  int32 subscriber_id = 1;
+  string subscriber = 2;
+  string phone = 3;
+  int32 calls = 4;
+  int32 cities = 5;        // кількість різних міст
+  int32 minutes = 6;
+  DecimalValue total = 7;
+}
+
+enum EntityKind {
+  ENTITY_KIND_UNSPECIFIED = 0;
+  ENTITY_KIND_SUBSCRIBER = 1;
+  ENTITY_KIND_CITY = 2;
+  ENTITY_KIND_CALL = 3;
+}
+
+enum ChangeKind {
+  CHANGE_KIND_UNSPECIFIED = 0;
+  CHANGE_KIND_CREATED = 1;
+  CHANGE_KIND_UPDATED = 2;
+  CHANGE_KIND_DELETED = 3;
+}
+
+message ChangeEvent {
+  EntityKind entity = 1;
+  ChangeKind kind = 2;
+  int32 id = 3;
+  string description = 4;  // напр. «Абонент Шевченко Олександр»
+  google.protobuf.Timestamp at = 5;
+}
+
+// ---------------------------------------------------------------- Спільні типи
+
+message IdRequest {
+  int32 id = 1;
+}
+
+// У protobuf немає decimal. Грошові значення передаються як ціла частина + мільярдні частки:
+// 12.34 = { units: 12, nanos: 340000000 }. Без похибок double.
+message DecimalValue {
+  int64 units = 1;
+  sfixed32 nanos = 2;
+}
