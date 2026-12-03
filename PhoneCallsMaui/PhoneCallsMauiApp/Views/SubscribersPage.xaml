@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PhoneCallsMauiApp.ViewModels"
+             x:Class="PhoneCallsMauiApp.Views.SubscribersPage"
+             x:DataType="vm:SubscribersViewModel"
+             Title="Абоненти"
+             Shell.NavBarIsVisible="False">
+
+    <Grid Padding="24,16" RowSpacing="12" RowDefinitions="Auto,Auto,*">
+
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+            <Label Text="Абоненти" Style="{StaticResource PageTitle}" />
+            <ActivityIndicator Grid.Column="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HeightRequest="24" />
+            <Button Grid.Column="2" Text="+ Додати абонента" Command="{Binding AddCommand}" />
+        </Grid>
+
+        <SearchBar Grid.Row="1" Text="{Binding Search}" Placeholder="Пошук за ПІБ, телефоном або вулицею…"
+                   HorizontalOptions="Start" WidthRequest="480" />
+
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Items}" SelectionMode="None">
+            <CollectionView.Header>
+                <Grid ColumnDefinitions="2*,110,2.5*,70,260" ColumnSpacing="8" Padding="8,6">
+                    <Label Text="ПІБ" Style="{StaticResource Th}" />
+                    <Label Grid.Column="1" Text="Телефон" Style="{StaticResource Th}" />
+                    <Label Grid.Column="2" Text="Адреса" Style="{StaticResource Th}" />
+                    <Label Grid.Column="3" Text="Розмов" Style="{StaticResource ThNum}" />
+                </Grid>
+            </CollectionView.Header>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:SubscriberListItem">
+                    <VerticalStackLayout>
+                        <Grid ColumnDefinitions="2*,110,2.5*,70,260" ColumnSpacing="8" Padding="8,6">
+                            <Label Text="{Binding FullName}" Style="{StaticResource Td}" />
+                            <Label Grid.Column="1" Text="{Binding PhoneNumber}" Style="{StaticResource Td}" />
+                            <Label Grid.Column="2" Text="{Binding Address}" Style="{StaticResource Td}" />
+                            <Label Grid.Column="3" Text="{Binding CallsCount}" Style="{StaticResource TdNum}" />
+                            <HorizontalStackLayout Grid.Column="4" Spacing="6" HorizontalOptions="End">
+                                <Button Text="Розмови" Style="{StaticResource SecondaryButton}"
+                                        Command="{Binding ShowCallsCommand, Source={RelativeSource AncestorType={x:Type vm:SubscribersViewModel}}, x:DataType=vm:SubscribersViewModel}"
+                                        CommandParameter="{Binding .}" />
+                                <Button Text="Змінити" Style="{StaticResource SmallButton}"
+                                        Command="{Binding EditCommand, Source={RelativeSource AncestorType={x:Type vm:SubscribersViewModel}}, x:DataType=vm:SubscribersViewModel}"
+                                        CommandParameter="{Binding .}" />
+                                <Button Text="Видалити" Style="{StaticResource DangerButton}"
+                                        Command="{Binding DeleteCommand, Source={RelativeSource AncestorType={x:Type vm:SubscribersViewModel}}, x:DataType=vm:SubscribersViewModel}"
+                                        CommandParameter="{Binding .}" />
+                            </HorizontalStackLayout>
+                        </Grid>
+                        <BoxView Style="{StaticResource RowSeparator}" />
+                    </VerticalStackLayout>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.EmptyView>
+                <Label Text="Абонентів не знайдено." Style="{StaticResource Muted}" Margin="8" />
+            </CollectionView.EmptyView>
+        </CollectionView>
+    </Grid>
+</ContentPage>

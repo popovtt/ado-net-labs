@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PhoneCallsMauiApp.ViewModels"
+             x:Class="PhoneCallsMauiApp.Views.CitiesPage"
+             x:DataType="vm:CitiesViewModel"
+             Title="Міста й тарифи"
+             Shell.NavBarIsVisible="False">
+
+    <Grid Padding="24,16" RowSpacing="12" RowDefinitions="Auto,*">
+
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+            <Label Text="Міста й тарифи" Style="{StaticResource PageTitle}" />
+            <ActivityIndicator Grid.Column="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HeightRequest="24" />
+            <Button Grid.Column="2" Text="+ Додати місто" Command="{Binding AddCommand}" />
+        </Grid>
+
+        <CollectionView Grid.Row="1" ItemsSource="{Binding Items}" SelectionMode="None">
+            <CollectionView.Header>
+                <Grid ColumnDefinitions="2*,80,120,80,80,120,260" ColumnSpacing="8" Padding="8,6">
+                    <Label Text="Місто" Style="{StaticResource Th}" />
+                    <Label Grid.Column="1" Text="Код" Style="{StaticResource Th}" />
+                    <Label Grid.Column="2" Text="Тариф, грн/хв" Style="{StaticResource ThNum}" />
+                    <Label Grid.Column="3" Text="Розмов" Style="{StaticResource ThNum}" />
+                    <Label Grid.Column="4" Text="Хвилин" Style="{StaticResource ThNum}" />
+                    <Label Grid.Column="5" Text="Сума, грн" Style="{StaticResource ThNum}" />
+                </Grid>
+            </CollectionView.Header>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:CityListItem">
+                    <VerticalStackLayout>
+                        <Grid ColumnDefinitions="2*,80,120,80,80,120,260" ColumnSpacing="8" Padding="8,6">
+                            <Label Text="{Binding CityName}" Style="{StaticResource Td}" />
+                            <Label Grid.Column="1" Text="{Binding PhoneCode}" Style="{StaticResource Td}" />
+                            <Label Grid.Column="2" Text="{Binding TariffPerMinute, StringFormat='{0:N2}'}" Style="{StaticResource TdNum}" />
+                            <Label Grid.Column="3" Text="{Binding CallsCount}" Style="{StaticResource TdNum}" />
+                            <Label Grid.Column="4" Text="{Binding Minutes}" Style="{StaticResource TdNum}" />
+                            <Label Grid.Column="5" Text="{Binding Total, StringFormat='{0:N2}'}" Style="{StaticResource TdNum}" />
+                            <HorizontalStackLayout Grid.Column="6" Spacing="6" HorizontalOptions="End">
+                                <Button Text="Розмови" Style="{StaticResource SecondaryButton}"
+                                        Command="{Binding ShowCallsCommand, Source={RelativeSource AncestorType={x:Type vm:CitiesViewModel}}, x:DataType=vm:CitiesViewModel}"
+                                        CommandParameter="{Binding .}" />
+                                <Button Text="Змінити" Style="{StaticResource SmallButton}"
+                                        Command="{Binding EditCommand, Source={RelativeSource AncestorType={x:Type vm:CitiesViewModel}}, x:DataType=vm:CitiesViewModel}"
+                                        CommandParameter="{Binding .}" />
+                                <Button Text="Видалити" Style="{StaticResource DangerButton}"
+                                        Command="{Binding DeleteCommand, Source={RelativeSource AncestorType={x:Type vm:CitiesViewModel}}, x:DataType=vm:CitiesViewModel}"
+                                        CommandParameter="{Binding .}" />
+                            </HorizontalStackLayout>
+                        </Grid>
+                        <BoxView Style="{StaticResource RowSeparator}" />
+                    </VerticalStackLayout>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.EmptyView>
+                <Label Text="Міст ще немає." Style="{StaticResource Muted}" Margin="8" />
+            </CollectionView.EmptyView>
+        </CollectionView>
+    </Grid>
+</ContentPage>
