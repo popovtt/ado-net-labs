@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Клієнт на TypeScript (../client) збирається Vite у wwwroot цього проєкту -->
+    <ClientDir>$(MSBuildProjectDirectory)\..\client\</ClientDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
+    <PackageReference Include="Scalar.AspNetCore" Version="2.21.0" />
+  </ItemGroup>
+
+  <!--
+    Збирання клієнта разом із сервером: «dotnet build / dotnet run» за потреби встановлює npm-пакети
+    і запускає «npm run build» (tsc + vite). Інкрементально: лише якщо змінилися файли клієнта.
+    Вимкнути: властивість SkipClientBuild=true (див. README) (напр., під час роботи з «npm run dev»).
+  -->
+  <ItemGroup>
+    <ClientSource Include="$(ClientDir)src\**\*;$(ClientDir)index.html;$(ClientDir)package.json;$(ClientDir)vite.config.ts;$(ClientDir)tsconfig*.json" />
+  </ItemGroup>
+
+  <Target Name="ClientNpmInstall" BeforeTargets="ClientBuild"
+          Condition="'$(SkipClientBuild)' != 'true' And !Exists('$(ClientDir)node_modules')">
+    <Message Importance="high" Text="npm install (клієнт)…" />
+    <Exec Command="npm install" WorkingDirectory="$(ClientDir)" />
+  </Target>
+
+  <Target Name="ClientBuild" BeforeTargets="BeforeBuild" Condition="'$(SkipClientBuild)' != 'true'"
+          Inputs="@(ClientSource)" Outputs="wwwroot\index.html">
+    <Message Importance="high" Text="npm run build (клієнт TypeScript → wwwroot)…" />
+    <Exec Command="npm run build" WorkingDirectory="$(ClientDir)" />
+  </Target>
+
+</Project>

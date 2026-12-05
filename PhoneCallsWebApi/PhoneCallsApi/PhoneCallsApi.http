@@ -1,0 +1,58 @@
+# Запити до Web API (Visual Studio / Rider / VS Code REST Client). Спершу: dotnet run
+@api = http://localhost:5080/api
+
+### Звіт для головної
+GET {{api}}/report/summary
+
+### Абоненти (пошук)
+GET {{api}}/subscribers?search=Шевч
+
+### Абонент
+GET {{api}}/subscribers/1
+
+### Створити абонента
+POST {{api}}/subscribers
+Content-Type: application/json
+
+{
+  "lastName": "Тестовий",
+  "firstName": "Абонент",
+  "middleName": null,
+  "phoneNumber": "99-99-99",
+  "street": "вул. Тестова",
+  "house": "1",
+  "apartment": null
+}
+
+### Помилки валідації: поля + бізнес-правило (номер уже існує) → 400 з errors
+POST {{api}}/subscribers
+Content-Type: application/json
+
+{ "lastName": "", "firstName": "Тест", "phoneNumber": "41-23-45", "street": "вул. Тестова", "house": "1" }
+
+### Видалення абонента з розмовами → 409
+DELETE {{api}}/subscribers/1
+
+### Міста
+GET {{api}}/cities
+
+### Змінити тариф міста
+PUT {{api}}/cities/1
+Content-Type: application/json
+
+{ "cityName": "Київ", "phoneCode": "044", "tariffPerMinute": 1.20 }
+
+### Розмови з фільтром
+GET {{api}}/calls?subscriberId=1&cityId=2
+
+### Нова розмова (місцевий час без часового поясу)
+POST {{api}}/calls
+Content-Type: application/json
+
+{ "subscriberId": 10, "cityId": 1, "callDate": "2026-12-01T10:30", "durationMin": 5 }
+
+### Дата в майбутньому і неіснуюче місто → 400
+POST {{api}}/calls
+Content-Type: application/json
+
+{ "subscriberId": 1, "cityId": 99, "callDate": "2030-01-01T10:00", "durationMin": 5 }
