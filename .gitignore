@@ -37,3 +37,7 @@ Desktop.ini
 # Локальні секрети та логи
 *.log
 appsettings.*.local.json
+
+# Node / клієнт TypeScript (ЛР №8): пакети й зібраний клієнт у wwwroot генеруються під час збирання
+node_modules/
+PhoneCallsWebApi/PhoneCallsApi/wwwroot/
